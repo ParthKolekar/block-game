@@ -1,0 +1,37 @@
+{
+  "name": "block-game",
+  "version": "1.0.0",
+  "description": "A series of web based block games that are playable on mobile",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ParthKolekar/block-game.git"
+  },
+  "keywords": [
+    "html5",
+    "game",
+    "phaser",
+    "puzzle",
+    "mobile"
+  ],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/ParthKolekar/block-game/issues"
+  },
+  "homepage": "https://github.com/ParthKolekar/block-game#readme",
+  "dependencies": {
+    "phaser": "^4.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
