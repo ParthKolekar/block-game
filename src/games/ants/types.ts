@@ -9,6 +9,7 @@ export interface AntModeConfig {
   beltCount: number;
   slotCount: number;
   maxActiveAnts: number;
+  maxActiveAntsPerSlot: number;
   antSpeed: number;
   eatDurationMs: number;
   spawnIntervalMs: number;

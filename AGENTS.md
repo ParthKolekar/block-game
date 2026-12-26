@@ -72,7 +72,7 @@ The repository hosts a **collection of mobile-friendly HTML5 block games** built
 
 ### Ants (`src/games/ants/`, `/ants`)
 - **Grid:** `32×32` (downsampled from `SHARED_LEVELS` via 2×2 majority vote, rendered at `11px` cells = `352×352px` inside a visible 1-cell outer marching track), 5 conveyor belts, 5 active colony pads, central **anthill** between the belts and grid.
-- **Concurrency cap:** `maxActiveAnts: 20` simultaneous live ants (marching + eating + returning combined), shown via the live `ACTIVE ANTS` gauge.
+- **Concurrency cap:** `maxActiveAnts: 20` simultaneous live ants globally and `maxActiveAntsPerSlot: 8` per active colony pad (marching + eating + returning combined), so 1 active pad spawns up to 8 ants, 2 pads up to 16, and 3+ pads up to 20. Keep these limits and the anthill unlabeled in the UI (no `ACTIVE ANTS` gauge, no `ANTHILL` text marker) so players discover them through play.
 - **Targeting rule:** `'exposed-8'` — only blocks with **at least one open neighbor among all 8 surrounding cells** (cardinals + diagonals, or board border) are eligible.
 - **Movement & eating:** Ants move **strictly in cardinal directions (N/S/E/W)** using edge-preferring weighted Dijkstra (`border=1`, `interior=5`) over a padded `34×34` grid, **never crossing an unconsumed block**. They stop on any open 8-neighbor cell (cardinal or diagonal), face the block to eat it, pick up a colored crumb, and return cardinally along the outer edges into the anthill tunnel to despawn.
 - **Speed tuning:** `antSpeed: 310 px/s`, `eatDurationMs: 195ms`, `spawnIntervalMs: 140ms`.
