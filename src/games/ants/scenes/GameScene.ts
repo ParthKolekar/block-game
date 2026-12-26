@@ -15,14 +15,14 @@ import { ANT_GRID_SIZE, buildAntLevelInstance } from '../generator';
 import { DEFAULT_ANT_MODE_ID, getAntMode } from '../modes';
 import { ColonyBlockSprite } from '../objects/ColonyBlockSprite';
 import { findEdgeCardinalPath, findReturnToBorderPath, type GridPoint } from '../pathfinding';
-import { PIXEL_ANTS_TEX } from '../textures';
+import { ANTS_TEX } from '../textures';
 import type {
   AntGameSceneData,
   AntLevelInstance,
   AntModeConfig,
   AntResultSceneData,
 } from '../types';
-import { PIXEL_ANTS_GAME_ID, PIXEL_ANTS_SCENES } from './MenuScene';
+import { ANTS_GAME_ID, ANTS_SCENES } from './MenuScene';
 
 interface SlotState {
   index: number;
@@ -95,10 +95,10 @@ const BELT_WIDTH = 86;
 const BELT_ITEM_GAP = 68;
 const MAX_VISIBLE_BELT_ITEMS = 3;
 
-const BOARD_TEX_KEY = 'pa_live_board_canvas';
-const HINT_TEX_KEY = 'pa_live_hint_canvas';
+const BOARD_TEX_KEY = 'ants_live_board_canvas';
+const HINT_TEX_KEY = 'ants_live_hint_canvas';
 
-export class PixelAntsGameScene extends Phaser.Scene {
+export class AntsGameScene extends Phaser.Scene {
   private levelIndex = 0;
   private modeId = DEFAULT_ANT_MODE_ID;
   private mode!: AntModeConfig;
@@ -154,7 +154,7 @@ export class PixelAntsGameScene extends Phaser.Scene {
   private particleEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
 
   constructor() {
-    super(PIXEL_ANTS_SCENES.game);
+    super(ANTS_SCENES.game);
   }
 
   private pack(row: number, col: number): number {
@@ -232,7 +232,7 @@ export class PixelAntsGameScene extends Phaser.Scene {
 
     createIconButton(this, 38, 34, 'back', () => {
       sound.playTap();
-      this.scene.start(PIXEL_ANTS_SCENES.menu);
+      this.scene.start(ANTS_SCENES.menu);
     });
 
     this.add
@@ -447,7 +447,7 @@ export class PixelAntsGameScene extends Phaser.Scene {
     runway.strokeRoundedRect(14, ANTHILL_POS.y - 36, this.scale.width - 28, 72, 22);
 
     this.anthillImage = this.add
-      .image(ANTHILL_POS.x, ANTHILL_POS.y, PIXEL_ANTS_TEX.anthill)
+      .image(ANTHILL_POS.x, ANTHILL_POS.y, ANTS_TEX.anthill)
       .setDepth(18);
 
     // Compact Active Ants capacity gauge on the right side of the anthill band
@@ -587,7 +587,7 @@ export class PixelAntsGameScene extends Phaser.Scene {
           BELT_TOP_Y + BELT_HEIGHT / 2,
           BELT_WIDTH - 4,
           BELT_HEIGHT - 6,
-          PIXEL_ANTS_TEX.beltTile,
+          ANTS_TEX.beltTile,
         )
         .setDepth(4);
 
@@ -1037,7 +1037,7 @@ export class PixelAntsGameScene extends Phaser.Scene {
         ? Math.hypot(waypoints[1].x - waypoints[0].x, waypoints[1].y - waypoints[0].y)
         : 1;
 
-    const sprite = this.add.image(startX, startY, PIXEL_ANTS_TEX.ant(colony.color));
+    const sprite = this.add.image(startX, startY, ANTS_TEX.ant(colony.color));
     sprite.setScale(0.82);
     sprite.setDepth(36);
 
@@ -1331,7 +1331,7 @@ export class PixelAntsGameScene extends Phaser.Scene {
       });
     });
 
-    markLevelCleared(PIXEL_ANTS_GAME_ID, this.level.definition.id);
+    markLevelCleared(ANTS_GAME_ID, this.level.definition.id);
 
     const payload: AntResultSceneData = {
       victory: true,
@@ -1344,7 +1344,7 @@ export class PixelAntsGameScene extends Phaser.Scene {
     };
 
     this.time.delayedCall(620, () => {
-      this.scene.launch(PIXEL_ANTS_SCENES.result, payload);
+      this.scene.launch(ANTS_SCENES.result, payload);
     });
   }
 
@@ -1364,7 +1364,7 @@ export class PixelAntsGameScene extends Phaser.Scene {
     };
 
     this.time.delayedCall(450, () => {
-      this.scene.launch(PIXEL_ANTS_SCENES.result, payload);
+      this.scene.launch(ANTS_SCENES.result, payload);
     });
   }
 

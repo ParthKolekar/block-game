@@ -1,7 +1,7 @@
 import type { CompactBeltItem } from '../../shared/palette';
 
 /**
- * Hard-coded 5-belt colony block queues for every Pixel Ants level (32x32, 8-way exposed).
+ * Hard-coded 5-belt colony block queues for every Ants level (32x32, 8-way exposed).
  * Color codes: C=coral, A=amber, G=green, T=teal, B=blue, P=purple, K=pink.
  * Every level is verified to have at least one complete 5-slot solution sequence.
  */

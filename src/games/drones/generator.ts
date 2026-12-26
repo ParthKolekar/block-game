@@ -5,7 +5,7 @@ import { DRONE_LEVEL_BELTS } from './levelBelts';
 import type { DroneLevelInstance, DroneSpec } from './types';
 
 /**
- * Loads a Pixel Drones level instance using its static hard-coded conveyor belts
+ * Loads a Drones level instance using its static hard-coded conveyor belts
  * from `DRONE_LEVEL_BELTS` (no runtime dynamic belt generation).
  */
 export function buildDroneLevelInstance(

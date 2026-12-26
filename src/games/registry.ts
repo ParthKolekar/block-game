@@ -1,6 +1,6 @@
 import type { BlockGameDefinition } from '../shared/types';
-import { pixelAntsGame } from './pixel-ants';
-import { pixelDronesGame } from './pixel-drones';
+import { antsGame } from './ants';
+import { dronesGame } from './drones';
 
 /**
  * Central registry of all block games in this repository.
@@ -9,4 +9,4 @@ import { pixelDronesGame } from './pixel-drones';
  *   2. Add it to `BLOCK_GAMES` below.
  * BootScene, HubScene, and main.ts pick it up automatically.
  */
-export const BLOCK_GAMES: BlockGameDefinition[] = [pixelDronesGame, pixelAntsGame];
+export const BLOCK_GAMES: BlockGameDefinition[] = [dronesGame, antsGame];

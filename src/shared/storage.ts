@@ -1,5 +1,4 @@
 const STORAGE_KEY = 'block_games_progress_v1';
-const LEGACY_PIXEL_DRONES_KEY = 'drone_blocks_progress_v1';
 
 interface AllGamesProgress {
   games: Record<string, { clearedLevels: string[] }>;
@@ -8,33 +7,13 @@ interface AllGamesProgress {
 function readAll(): AllGamesProgress {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as {
-        games?: Record<string, { clearedLevels?: string[]; bestStars?: Record<string, number> }>;
-      };
-      const games: Record<string, { clearedLevels: string[] }> = {};
-      for (const [id, data] of Object.entries(parsed.games ?? {})) {
-        if (Array.isArray(data.clearedLevels)) {
-          games[id] = { clearedLevels: data.clearedLevels };
-        } else if (data.bestStars) {
-          games[id] = { clearedLevels: Object.keys(data.bestStars) };
-        }
-      }
-      return { games };
-    }
-    const legacyRaw = localStorage.getItem(LEGACY_PIXEL_DRONES_KEY);
-    if (legacyRaw) {
-      const legacy = JSON.parse(legacyRaw) as { bestStars?: Record<string, number> };
-      const migrated: AllGamesProgress = {
-        games: { 'pixel-drones': { clearedLevels: Object.keys(legacy.bestStars ?? {}) } },
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
-      return migrated;
-    }
+    if (!raw) return { games: {} };
+    const parsed = JSON.parse(raw) as Partial<AllGamesProgress>;
+    return { games: parsed.games ?? {} };
   } catch {
     // Ignore storage errors (private browsing, quotas)
+    return { games: {} };
   }
-  return { games: {} };
 }
 
 export function loadClearedLevels(gameId: string): Set<string> {

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { PALETTE, UI_FONT } from '../../../shared/palette';
 import type { ColorKey } from '../../../shared/types';
-import { PIXEL_ANTS_TEX } from '../textures';
+import { ANTS_TEX } from '../textures';
 import type { ColonyBlockSpec } from '../types';
 
 /**
@@ -24,7 +24,7 @@ export class ColonyBlockSprite extends Phaser.GameObjects.Container {
     this.statusRing.setStrokeStyle(3, palette.glow, 0);
     this.add(this.statusRing);
 
-    this.bodyImage = scene.add.image(0, 0, PIXEL_ANTS_TEX.colony(spec.color));
+    this.bodyImage = scene.add.image(0, 0, ANTS_TEX.colony(spec.color));
     this.add(this.bodyImage);
 
     this.countText = scene.add

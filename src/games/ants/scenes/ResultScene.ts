@@ -3,15 +3,15 @@ import { sound } from '../../../shared/audio';
 import { SHARED_LEVELS } from '../../../shared/levels';
 import { UI_FONT } from '../../../shared/palette';
 import { createPillButton } from '../../../shared/ui';
-import type { DroneResultSceneData } from '../types';
-import { PIXEL_DRONES_SCENES } from './MenuScene';
+import type { AntResultSceneData } from '../types';
+import { ANTS_SCENES } from './MenuScene';
 
-export class PixelDronesResultScene extends Phaser.Scene {
+export class AntsResultScene extends Phaser.Scene {
   constructor() {
-    super(PIXEL_DRONES_SCENES.result);
+    super(ANTS_SCENES.result);
   }
 
-  create(data: DroneResultSceneData): void {
+  create(data: AntResultSceneData): void {
     const { width, height } = this.scale;
     const level = SHARED_LEVELS[data.levelIndex] ?? SHARED_LEVELS[0];
     const hasNext = data.levelIndex + 1 < SHARED_LEVELS.length;
@@ -29,19 +29,17 @@ export class PixelDronesResultScene extends Phaser.Scene {
     const bg = this.add.graphics();
     bg.fillStyle(0x0f172a, 0.98);
     bg.fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 28);
-    bg.lineStyle(3, data.victory ? 0x22c55e : 0xef4444, 0.85);
+    bg.lineStyle(3, data.victory ? 0xf46c46 : 0xe52d6d, 0.85);
     bg.strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 28);
     card.add(bg);
 
-    const title = data.victory ? 'IMAGE CLEARED!' : 'SLOTS JAMMED';
-    const titleColor = data.victory ? '#4ade80' : '#f87171';
     card.add(
       this.add
-        .text(0, -cardH / 2 + 54, title, {
+        .text(0, -cardH / 2 + 54, data.victory ? 'COLONY FEASTED!' : 'COLONY JAMMED', {
           fontFamily: UI_FONT,
-          fontSize: '30px',
+          fontSize: '29px',
           fontStyle: 'bold',
-          color: titleColor,
+          color: data.victory ? '#ffb423' : '#f46c46',
         })
         .setOrigin(0.5),
     );
@@ -64,8 +62,8 @@ export class PixelDronesResultScene extends Phaser.Scene {
 
     const seconds = Math.max(1, Math.round(data.elapsedMs / 1000));
     const stats = [
-      { label: 'BLOCKS', value: `${data.blocksCleared}/${data.totalBlocks}`, x: -102 },
-      { label: 'DRONES', value: String(data.dronesDeployed), x: 0 },
+      { label: 'EATEN', value: `${data.blocksEaten}/${data.totalBlocks}`, x: -102 },
+      { label: 'COLONIES', value: String(data.coloniesDeployed), x: 0 },
       { label: 'TIME', value: `${seconds}s`, x: 102 },
     ];
     for (const st of stats) {
@@ -101,57 +99,58 @@ export class PixelDronesResultScene extends Phaser.Scene {
       textColor: string,
       onClick: () => void,
     ) => {
-      const btn = createPillButton(
-        this,
-        0,
-        y,
-        284,
-        52,
-        label,
-        topColor,
-        bottomColor,
-        textColor,
-        () => {
-          sound.playTap();
-          onClick();
-        },
-        '19px',
+      card.add(
+        createPillButton(
+          this,
+          0,
+          y,
+          284,
+          52,
+          label,
+          topColor,
+          bottomColor,
+          textColor,
+          () => {
+            sound.playTap();
+            onClick();
+          },
+          '19px',
+        ),
       );
-      card.add(btn);
     };
 
     if (data.victory && hasNext) {
-      addAction(btnStartY, 'NEXT LEVEL', 0x22c55e, 0x15803d, '#052e16', () => {
-        this.scene.stop(PIXEL_DRONES_SCENES.result);
-        this.scene.start(PIXEL_DRONES_SCENES.game, {
+      addAction(btnStartY, 'NEXT LEVEL', 0xf46c46, 0xb84323, '#ffffff', () => {
+        this.scene.stop(ANTS_SCENES.result);
+        this.scene.start(ANTS_SCENES.game, {
           levelIndex: data.levelIndex + 1,
           modeId: data.modeId,
         });
       });
-      addAction(btnStartY + 64, 'REPLAY LEVEL', 0x3b82f6, 0x1d4ed8, '#ffffff', () => {
-        this.scene.stop(PIXEL_DRONES_SCENES.result);
-        this.scene.start(PIXEL_DRONES_SCENES.game, {
+      addAction(btnStartY + 64, 'REPLAY LEVEL', 0x5b69d4, 0x38439c, '#ffffff', () => {
+        this.scene.stop(ANTS_SCENES.result);
+        this.scene.start(ANTS_SCENES.game, {
           levelIndex: data.levelIndex,
           modeId: data.modeId,
         });
       });
       addAction(btnStartY + 128, 'MENU', 0x334155, 0x1e293b, '#e2e8f0', () => {
-        this.scene.stop(PIXEL_DRONES_SCENES.result);
-        this.scene.stop(PIXEL_DRONES_SCENES.game);
-        this.scene.start(PIXEL_DRONES_SCENES.menu);
+        this.scene.stop(ANTS_SCENES.result);
+        this.scene.stop(ANTS_SCENES.game);
+        this.scene.start(ANTS_SCENES.menu);
       });
     } else {
-      addAction(btnStartY, 'RETRY LEVEL', 0x3b82f6, 0x1d4ed8, '#ffffff', () => {
-        this.scene.stop(PIXEL_DRONES_SCENES.result);
-        this.scene.start(PIXEL_DRONES_SCENES.game, {
+      addAction(btnStartY, 'RETRY LEVEL', 0xf46c46, 0xb84323, '#ffffff', () => {
+        this.scene.stop(ANTS_SCENES.result);
+        this.scene.start(ANTS_SCENES.game, {
           levelIndex: data.levelIndex,
           modeId: data.modeId,
         });
       });
       addAction(btnStartY + 70, 'MENU', 0x334155, 0x1e293b, '#e2e8f0', () => {
-        this.scene.stop(PIXEL_DRONES_SCENES.result);
-        this.scene.stop(PIXEL_DRONES_SCENES.game);
-        this.scene.start(PIXEL_DRONES_SCENES.menu);
+        this.scene.stop(ANTS_SCENES.result);
+        this.scene.stop(ANTS_SCENES.game);
+        this.scene.start(ANTS_SCENES.menu);
       });
     }
 

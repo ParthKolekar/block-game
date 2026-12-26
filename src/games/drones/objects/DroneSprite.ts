@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { PALETTE, UI_FONT } from '../../../shared/palette';
 import type { ColorKey } from '../../../shared/types';
-import { PIXEL_DRONES_TEX } from '../textures';
+import { DRONES_TEX } from '../textures';
 import type { DroneSpec } from '../types';
 
 const ROTOR_OFFSETS: [number, number][] = [
@@ -44,11 +44,11 @@ export class DroneSprite extends Phaser.GameObjects.Container {
     this.chassis = scene.add.container(0, 0);
     this.rig.add(this.chassis);
 
-    this.bodyImage = scene.add.image(0, 0, PIXEL_DRONES_TEX.drone(spec.color));
+    this.bodyImage = scene.add.image(0, 0, DRONES_TEX.drone(spec.color));
     this.chassis.add(this.bodyImage);
 
     for (const [rx, ry] of ROTOR_OFFSETS) {
-      const rotor = scene.add.image(rx, ry, PIXEL_DRONES_TEX.rotor);
+      const rotor = scene.add.image(rx, ry, DRONES_TEX.rotor);
       rotor.setRotation(Math.random() * Math.PI);
       this.rotors.push(rotor);
       this.chassis.add(rotor);

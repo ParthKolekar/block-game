@@ -59,7 +59,7 @@ function downsampleTo32(source: (ColorKey | null)[][]): {
 }
 
 /**
- * Loads a Pixel Ants 32x32 level instance using its static hard-coded conveyor belts
+ * Loads an Ants 32x32 level instance using its static hard-coded conveyor belts
  * from `ANT_LEVEL_BELTS` (no runtime dynamic belt generation).
  */
 export function buildAntLevelInstance(

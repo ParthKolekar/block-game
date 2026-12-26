@@ -14,14 +14,14 @@ import { createIconButton, drawBlueprintBackground } from '../../../shared/ui';
 import { buildDroneLevelInstance } from '../generator';
 import { DEFAULT_MODE_ID, getGameMode } from '../modes';
 import { DroneSprite } from '../objects/DroneSprite';
-import { PIXEL_DRONES_TEX } from '../textures';
+import { DRONES_TEX } from '../textures';
 import type {
   DroneGameSceneData,
   DroneLevelInstance,
   DroneResultSceneData,
   GameModeConfig,
 } from '../types';
-import { PIXEL_DRONES_GAME_ID, PIXEL_DRONES_SCENES } from './MenuScene';
+import { DRONES_GAME_ID, DRONES_SCENES } from './MenuScene';
 
 interface SlotState {
   index: number;
@@ -66,16 +66,16 @@ const BELT_WIDTH = 86;
 const BELT_DRONE_GAP = 68;
 const MAX_VISIBLE_BELT_DRONES = 3;
 
-const BOARD_TEX_KEY = 'pd_live_board_canvas';
-const HINT_TEX_KEY = 'pd_live_hint_canvas';
+const BOARD_TEX_KEY = 'drones_live_board_canvas';
+const HINT_TEX_KEY = 'drones_live_hint_canvas';
 
 /**
- * High-performance Pixel Drones gameplay scene.
+ * High-performance Drones gameplay scene.
  * Renders the 64x64 pixel image (4,096 cells) onto a single Phaser CanvasTexture
  * updated in O(1) per destroyed pixel, with a cached CanvasTexture overlay for
  * exposed targetable block highlights.
  */
-export class PixelDronesGameScene extends Phaser.Scene {
+export class DronesGameScene extends Phaser.Scene {
   private levelIndex = 0;
   private modeId = DEFAULT_MODE_ID;
   private mode!: GameModeConfig;
@@ -142,7 +142,7 @@ export class PixelDronesGameScene extends Phaser.Scene {
   private particleEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
 
   constructor() {
-    super(PIXEL_DRONES_SCENES.game);
+    super(DRONES_SCENES.game);
   }
 
   private pack(row: number, col: number): number {
@@ -231,7 +231,7 @@ export class PixelDronesGameScene extends Phaser.Scene {
 
     createIconButton(this, 38, 34, 'back', () => {
       sound.playTap();
-      this.scene.start(PIXEL_DRONES_SCENES.menu);
+      this.scene.start(DRONES_SCENES.menu);
     });
 
     this.add
@@ -506,7 +506,7 @@ export class PixelDronesGameScene extends Phaser.Scene {
           BELT_TOP_Y + BELT_HEIGHT / 2,
           BELT_WIDTH - 4,
           BELT_HEIGHT - 6,
-          PIXEL_DRONES_TEX.beltTile,
+          DRONES_TEX.beltTile,
         )
         .setDepth(4);
 
@@ -1167,7 +1167,7 @@ export class PixelDronesGameScene extends Phaser.Scene {
     });
 
     const elapsedMs = this.time.now - this.startTimeMs;
-    markLevelCleared(PIXEL_DRONES_GAME_ID, this.level.definition.id);
+    markLevelCleared(DRONES_GAME_ID, this.level.definition.id);
 
     const payload: DroneResultSceneData = {
       victory: true,
@@ -1180,7 +1180,7 @@ export class PixelDronesGameScene extends Phaser.Scene {
     };
 
     this.time.delayedCall(580, () => {
-      this.scene.launch(PIXEL_DRONES_SCENES.result, payload);
+      this.scene.launch(DRONES_SCENES.result, payload);
     });
   }
 
@@ -1200,7 +1200,7 @@ export class PixelDronesGameScene extends Phaser.Scene {
     };
 
     this.time.delayedCall(450, () => {
-      this.scene.launch(PIXEL_DRONES_SCENES.result, payload);
+      this.scene.launch(DRONES_SCENES.result, payload);
     });
   }
 
