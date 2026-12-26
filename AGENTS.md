@@ -1,0 +1,73 @@
+# AGENTS.md
+
+Guidance and documented design decisions for AI agents working in this repository.
+
+## Core Engineering Preferences
+
+- **Use battle-tested open-source engines, not custom ones.** This project uses **Phaser 4** (`^4.3.0`), **TypeScript** (strict), and **Vite** — extend Phaser primitives rather than rolling a custom renderer/loop/input system.
+- **Registry note:** If the shell's global npm config points to a private registry that returns `403` for public packages, install with `--registry=https://registry.npmjs.org` (never bypass auth/access controls silently; ask first if unsure).
+- **Keep the codebase clean.** Remove unused exports, dead fields, and duplicated helpers promptly (for example, `pathfinding.ts` shares one `runEdgeWeightedSearch` helper).
+- **Verify changes thoroughly:**
+  - Always run `npm run typecheck && npm run build`.
+  - When modifying levels, `levelBelts.ts`, targeting rules, or pathfinding, run a Node/Vite SSR simulation verifying exact per-color parity, solvability (`remaining === 0`), and path invariants.
+  - When changing visuals or layouts, verify with a headless browser screenshot if available.
+
+## Architecture (Multi-Game Hub)
+
+The repository hosts a **collection of mobile-friendly HTML5 block games** built on shared primitives:
+
+- `src/main.ts` — Boots Phaser (`540×960` portrait, `Phaser.Scale.FIT`, `CENTER_BOTH`, multi-touch enabled) and auto-registers `[BootScene, HubScene, ...BLOCK_GAMES.flatMap(g => g.createScenes())]`.
+- `src/hub/` — `BootScene` (generates shared textures + calls each game's `registerTextures`) and `HubScene` (featured card for 1 game, 2-column grid for 2+).
+- `src/shared/` — Reusable cross-game modules:
+  - `types.ts` — `BlockGameDefinition`, `ColorKey`, `PaletteEntry`, `PixelLevelDefinition`, `ParsedPixelGrid`.
+  - `palette.ts` — 7 accessibility-optimized colors, `drawColorGlyph`, compact belt tuple types (`CompactBeltCode`, `CompactBeltItem`, `COMPACT_TO_COLOR`), and `UI_FONT`.
+  - `textures.ts` — Shared procedural textures (`block_<color>`, `particle_px`, `bolt`, `ring`).
+  - `levels.ts` — Shared 64×64 pixel-art level library (`SHARED_LEVELS`), `parsePixelGrid`, `computeExposedCells` (4-way outside flood fill), and `computeExposedCells8` (8-way open neighbors including diagonals).
+  - `audio.ts` — Zero-asset Web Audio synthesizer with throttling for rapid-fire clears.
+  - `storage.ts` — Per-game cleared-level persistence (`localStorage`), with one-time migration from legacy keys.
+  - `ui.ts` — Blueprint backdrop, cached nearest-neighbor mini previews, icon buttons, and pill buttons.
+- `src/games/registry.ts` — Single source of truth (`BLOCK_GAMES`) for plugging in games.
+- `src/games/<game-id>/` — Self-contained game module:
+  - **Namespace scene keys** (`<game-id>:menu`, `<game-id>:game`, `<game-id>:result`) and **texture keys** (`pd_*`, `pa_*`) so games never collide.
+  - Export a `BlockGameDefinition` from `src/games/<game-id>/index.ts` and register it in `src/games/registry.ts`.
+
+## Product & UX Preferences
+
+- **Minimal, discovery-driven UI — no helper or tutorial text.**
+  - Do **not** add "how to play" subtitles, rule explanations, footers, or tooltips explaining mechanics (e.g., no *"Tap or drag..."*, *"Drones shoot only the lowest block..."*, *"ants return here to rest"*). Let players discover mechanics by interacting.
+  - Do **not** display mode/grid/color badges or implementation details in player-facing screens (no *"Classic · 64×64 · 7 colors"*, no *"32×32 · Anthill"*, no *"Shared palette, levels & engine"* or file paths like `src/games/registry.ts`).
+  - Keep result screens concise: heading, level name, stats, and action buttons — no explanatory sentences.
+- **No difficulty tiers and no three-star scoring.**
+  - All levels are treated as equal difficulty (no `Easy`/`Medium`/`Hard` labels or `difficulty` field).
+  - Track completion strictly as **cleared / not cleared** (no par times or star ratings).
+- **Hard-coded, guaranteed-solvable conveyor belts.**
+  - Do **not** dynamically generate conveyor belts at runtime.
+  - Each game stores static 5-belt queues in `levelBelts.ts` using compact `[code, count]` tuples (`C`=coral, `A`=amber, `G`=green, `T`=teal, `B`=blue, `P`=purple, `K`=pink).
+  - Every hard-coded level must maintain **exact per-color parity** with its pixel grid and have **at least one valid 5-slot completion sequence**.
+- **True deadlock detection.**
+  - If no projectiles/ants are in flight, no active slot can fire/spawn, and either all 5 slots are full **or** no remaining conveyor-belt item has a valid target, end the game cleanly (Game Over).
+- **Colorblind accessibility & contrast.**
+  - Use the 7 colors selected from the 20-swatch palette to maximize pairwise CIELAB ΔE across normal vision, deuteranopia, protanopia, and tritanopia, with `>= 4.0:1` contrast against `#0a101d`:
+    - `coral` `#f46c46` (diamond) · `amber` `#ffb423` (triangle) · `green` `#34851c` (square) · `teal` `#00cccb` (hexagon) · `blue` `#5b69d4` (circle) · `purple` `#c950ba` (star) · `pink` `#e52d6d` (heart).
+  - Always pair colors with their unique shape glyph on blocks, game pieces (drones/colony blocks), and HUD color counters.
+- **Performance for dense pixel grids.**
+  - Render pixel boards onto a single nearest-neighbor `CanvasTexture` with batched `O(1)` pixel clears and a single interactive hit zone — never spawn thousands of individual block sprites or hit zones.
+  - Use a cached `CanvasTexture` overlay for exposed-target highlights instead of redrawing thousands of rectangles every frame.
+- **Cohesive, physically believable animations.**
+  - Attach sub-parts to shared parent containers so nothing detaches during animation (e.g., `DroneSprite` nests `bodyImage` + 4 `rotors` in `chassis`, and `chassis` + `ammoText` in `rig`, cancelling overlapping tweens during rapid fire).
+  - Animations should visually communicate game rules honestly (e.g., ants hug board edges cardinally and never cross unconsumed blocks).
+
+## Game-Specific Decisions
+
+### Pixel Drones (`src/games/pixel-drones/`)
+- **Grid:** `64×64` (rendered at integer `7px` cells = `448×448px`), 5 conveyor belts, 5 active dock slots.
+- **Drones:** Intended ammo range `10–15` charges (hard-coded in `levelBelts.ts`; *Sunny Duck* preserves a solvable unmerged tail down to `8` so completion stays guaranteed).
+- **Targeting rule:** `'bottom'` — only the **lowest remaining block in each column** is eligible to be shot (preferring lowest row first, tie-breaking by horizontal distance).
+- **Fire rate:** `68ms` interval with throttled SFX so 64×64 clears feel brisk and musical.
+
+### Pixel Ants (`src/games/pixel-ants/`)
+- **Grid:** `32×32` (downsampled from `SHARED_LEVELS` via 2×2 majority vote, rendered at `11px` cells = `352×352px` inside a visible 1-cell outer marching track), 5 conveyor belts, 5 active colony pads, central **anthill** between the belts and grid.
+- **Concurrency cap:** `maxActiveAnts: 20` simultaneous live ants (marching + eating + returning combined), shown via the live `ACTIVE ANTS` gauge.
+- **Targeting rule:** `'exposed-8'` — only blocks with **at least one open neighbor among all 8 surrounding cells** (cardinals + diagonals, or board border) are eligible.
+- **Movement & eating:** Ants move **strictly in cardinal directions (N/S/E/W)** using edge-preferring weighted Dijkstra (`border=1`, `interior=5`) over a padded `34×34` grid, **never crossing an unconsumed block**. They stop on any open 8-neighbor cell (cardinal or diagonal), face the block to eat it, pick up a colored crumb, and return cardinally along the outer edges into the anthill tunnel to despawn.
+- **Speed tuning:** `antSpeed: 310 px/s`, `eatDurationMs: 195ms`, `spawnIntervalMs: 140ms`.
