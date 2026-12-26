@@ -20,7 +20,8 @@ The repository hosts a **collection of mobile-friendly HTML5 block games** built
 
 - `src/main.ts` — Boots Phaser (`540×960` portrait, `Phaser.Scale.FIT`, `CENTER_BOTH`, multi-touch enabled), auto-registers `[BootScene, HubScene, ...BLOCK_GAMES.flatMap(g => g.createScenes())]`, and handles `popstate` for browser Back/Forward navigation.
 - `src/hub/` — `BootScene` (generates shared textures, calls each game's `registerTextures`, and routes directly to `/<game-id>` when matched) and `HubScene` (featured card for 1 game, 2-column grid for 2+; syncs URL and `document.title` on launch).
-- `vite.config.ts` — Uses `base: '/'` so `/assets/*` resolves cleanly on direct routes with or without trailing slashes (e.g. `/drones/`, `/ants/`). Cloudflare Pages serves `index.html` natively for SPA paths.
+- `vite.config.ts` — Uses `base: '/'` so `/assets/*` resolves cleanly on direct routes with or without trailing slashes (e.g. `/drones/`, `/ants/`).
+- `wrangler.jsonc` — Configures Cloudflare Workers Static Assets (`./dist`, `not_found_handling: "single-page-application"`) for direct SPA routes and includes an empty `previews: {}` block required by `npx wrangler preview`.
 - `src/shared/` — Reusable cross-game modules:
   - `types.ts` — `BlockGameDefinition`, `ColorKey`, `PaletteEntry`, `PixelLevelDefinition`, `ParsedPixelGrid`.
   - `palette.ts` — 7 accessibility-optimized colors, `drawColorGlyph`, compact belt tuple types (`CompactBeltCode`, `CompactBeltItem`, `COMPACT_TO_COLOR`), and `UI_FONT`.
