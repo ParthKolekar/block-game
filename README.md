@@ -6,8 +6,8 @@ All games share a cohesive primary-color palette, procedural beveled block textu
 
 ## Included Games
 
-- **Pixel Drones** (`src/games/pixel-drones/`) — Deploy color-coded drones (10–15 charges each) from **5 scrolling conveyor belts** into **5 active dock slots**. Docked drones shoot only the **lowest remaining block in each column** of a **64×64** image until depleted and despawned.
-- **Pixel Ants** (`src/games/pixel-ants/`) — Place color-coded colony blocks from **5 conveyor belts** onto **5 active pads**. Ants march out to eat **8-way exposed blocks** (at least one cardinal or diagonal neighbor open) on a **32×32** image, then carry crumbs back to the central **anthill** to despawn. A strict **active ant cap (20 simultaneous ants)** requires planning which colonies to deploy together!
+- **Drones** (`src/games/drones/`, `/drones`) — Deploy color-coded drones (10–15 charges each) from **5 scrolling conveyor belts** into **5 active dock slots**. Docked drones shoot only the **lowest remaining block in each column** of a **64×64** image until depleted and despawned.
+- **Ants** (`src/games/ants/`, `/ants`) — Place color-coded colony blocks from **5 conveyor belts** onto **5 active pads**. Ants march out to eat **8-way exposed blocks** (at least one cardinal or diagonal neighbor open) on a **32×32** image, then carry crumbs back to the central **anthill** to despawn. A strict **active ant cap (20 simultaneous ants)** requires planning which colonies to deploy together!
 
 ## Quick Start
 
@@ -41,22 +41,24 @@ src/
 │   ├── textures.ts               # Shared block, particle, bolt & ring textures
 │   ├── levels.ts                 # Shared ASCII pixel-art levels & flood-fill utilities
 │   ├── audio.ts                  # Synthesized Web Audio SFX manager
+│   ├── routing.ts                # Direct URL entrypoint routing (`/<game-id>`) & title sync
 │   ├── storage.ts                # Per-game cleared-level persistence (localStorage)
 │   └── ui.ts                     # Shared background, icon/pill buttons & mini previews
 └── games/
     ├── registry.ts               # Single source of truth listing all block games
-    └── pixel-drones/             # Game 1: Pixel Drones (fully self-contained)
-        ├── index.ts              # Exports `pixelDronesGame: BlockGameDefinition`
-        ├── types.ts              # Drone & mode types
-        ├── modes.ts              # Classic mode config (extensible for mode variations)
-        ├── levelBelts.ts         # Hard-coded 5-belt queues for all 6 levels
-        ├── generator.ts          # Static level + hard-coded belt loader
-        ├── textures.ts           # Namespaced drone, rotor & belt textures (`pd_*`)
-        ├── objects/DroneSprite.ts
-        └── scenes/
-            ├── MenuScene.ts      # `pixel-drones:menu` (with home button back to Hub)
-            ├── GameScene.ts      # `pixel-drones:game`
-            └── ResultScene.ts    # `pixel-drones:result`
+    ├── drones/                   # Game 1: Drones (fully self-contained, `/drones`)
+    │   ├── index.ts              # Exports `dronesGame: BlockGameDefinition`
+    │   ├── types.ts              # Drone & mode types
+    │   ├── modes.ts              # Classic mode config (extensible for mode variations)
+    │   ├── levelBelts.ts         # Hard-coded 5-belt queues for all 6 levels
+    │   ├── generator.ts          # Static level + hard-coded belt loader
+    │   ├── textures.ts           # Namespaced drone, rotor & belt textures (`drones_*`)
+    │   ├── objects/DroneSprite.ts
+    │   └── scenes/
+    │       ├── MenuScene.ts      # `drones:menu` (with home button back to Hub)
+    │       ├── GameScene.ts      # `drones:game`
+    │       └── ResultScene.ts    # `drones:result`
+    └── ants/                     # Game 2: Ants (fully self-contained, `/ants`)
 ```
 
 ## Adding a New Block Game

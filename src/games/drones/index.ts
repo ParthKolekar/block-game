@@ -2,27 +2,27 @@ import { SHARED_LEVELS } from '../../shared/levels';
 import type { BlockGameDefinition, ColorKey } from '../../shared/types';
 import { addMiniPixelGridImage } from '../../shared/ui';
 import { DroneSprite } from './objects/DroneSprite';
-import { PixelDronesGameScene } from './scenes/GameScene';
+import { DronesGameScene } from './scenes/GameScene';
 import {
-  PIXEL_DRONES_GAME_ID,
-  PIXEL_DRONES_SCENES,
-  PixelDronesMenuScene,
+  DRONES_GAME_ID,
+  DRONES_SCENES,
+  DronesMenuScene,
 } from './scenes/MenuScene';
-import { PixelDronesResultScene } from './scenes/ResultScene';
-import { registerPixelDronesTextures } from './textures';
+import { DronesResultScene } from './scenes/ResultScene';
+import { registerDronesTextures } from './textures';
 
-export const pixelDronesGame: BlockGameDefinition = {
-  id: PIXEL_DRONES_GAME_ID,
-  title: 'Pixel Drones',
+export const dronesGame: BlockGameDefinition = {
+  id: DRONES_GAME_ID,
+  title: 'Drones',
   tagline: 'Deploy drones from 5 conveyor belts into 5 slots to destroy every pixel block.',
   accentColor: 0x00cccb,
-  entrySceneKey: PIXEL_DRONES_SCENES.menu,
+  entrySceneKey: DRONES_SCENES.menu,
   createScenes: () => [
-    new PixelDronesMenuScene(),
-    new PixelDronesGameScene(),
-    new PixelDronesResultScene(),
+    new DronesMenuScene(),
+    new DronesGameScene(),
+    new DronesResultScene(),
   ],
-  registerTextures: registerPixelDronesTextures,
+  registerTextures: registerDronesTextures,
   drawPreview: (scene, container) => {
     const previewImg = addMiniPixelGridImage(scene, SHARED_LEVELS[0], 96, 96, 0, -24);
     container.add(previewImg);

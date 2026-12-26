@@ -7,6 +7,8 @@ Guidance and documented design decisions for AI agents working in this repositor
 - **Use battle-tested open-source engines, not custom ones.** This project uses **Phaser 4** (`^4.3.0`), **TypeScript** (strict), and **Vite** — extend Phaser primitives rather than rolling a custom renderer/loop/input system.
 - **Registry note:** If the shell's global npm config points to a private registry that returns `403` for public packages, install with `--registry=https://registry.npmjs.org` (never bypass auth/access controls silently; ask first if unsure).
 - **Keep the codebase clean.** Remove unused exports, dead fields, and duplicated helpers promptly (for example, `pathfinding.ts` shares one `runEdgeWeightedSearch` helper).
+- **No backwards compatibility while pre-alpha.** Prefer clean renames and removals over migration shims, legacy storage keys, or compatibility aliases until the project reaches alpha.
+- **Keep `AGENTS.md` up to date.** Update this file in the same change whenever architecture, routes, naming, storage keys, or design decisions change.
 - **Verify changes thoroughly:**
   - Always run `npm run typecheck && npm run build`.
   - When modifying levels, `levelBelts.ts`, targeting rules, or pathfinding, run a Node/Vite SSR simulation verifying exact per-color parity, solvability (`remaining === 0`), and path invariants.
@@ -16,20 +18,22 @@ Guidance and documented design decisions for AI agents working in this repositor
 
 The repository hosts a **collection of mobile-friendly HTML5 block games** built on shared primitives:
 
-- `src/main.ts` — Boots Phaser (`540×960` portrait, `Phaser.Scale.FIT`, `CENTER_BOTH`, multi-touch enabled) and auto-registers `[BootScene, HubScene, ...BLOCK_GAMES.flatMap(g => g.createScenes())]`.
-- `src/hub/` — `BootScene` (generates shared textures + calls each game's `registerTextures`) and `HubScene` (featured card for 1 game, 2-column grid for 2+).
+- `src/main.ts` — Boots Phaser (`540×960` portrait, `Phaser.Scale.FIT`, `CENTER_BOTH`, multi-touch enabled), auto-registers `[BootScene, HubScene, ...BLOCK_GAMES.flatMap(g => g.createScenes())]`, and handles `popstate` for browser Back/Forward navigation.
+- `src/hub/` — `BootScene` (generates shared textures, calls each game's `registerTextures`, and routes directly to `/<game-id>` when matched) and `HubScene` (featured card for 1 game, 2-column grid for 2+; syncs URL and `document.title` on launch).
+- `vite.config.ts` — Uses `base: '/'` so `/assets/*` resolves cleanly on direct routes with or without trailing slashes (e.g. `/drones/`, `/ants/`). Cloudflare Pages serves `index.html` natively for SPA paths.
 - `src/shared/` — Reusable cross-game modules:
   - `types.ts` — `BlockGameDefinition`, `ColorKey`, `PaletteEntry`, `PixelLevelDefinition`, `ParsedPixelGrid`.
   - `palette.ts` — 7 accessibility-optimized colors, `drawColorGlyph`, compact belt tuple types (`CompactBeltCode`, `CompactBeltItem`, `COMPACT_TO_COLOR`), and `UI_FONT`.
   - `textures.ts` — Shared procedural textures (`block_<color>`, `particle_px`, `bolt`, `ring`).
   - `levels.ts` — Shared 64×64 pixel-art level library (`SHARED_LEVELS`), `parsePixelGrid`, `computeExposedCells` (4-way outside flood fill), and `computeExposedCells8` (8-way open neighbors including diagonals).
   - `audio.ts` — Zero-asset Web Audio synthesizer with throttling for rapid-fire clears.
-  - `storage.ts` — Per-game cleared-level persistence (`localStorage`), with one-time migration from legacy keys.
+  - `routing.ts` — Direct URL entrypoint resolution (`/<game-id>`), `document.title` syncing, and Hub navigation.
+  - `storage.ts` — Per-game cleared-level persistence (`localStorage` under `block_games_progress_v1`).
   - `ui.ts` — Blueprint backdrop, cached nearest-neighbor mini previews, icon buttons, and pill buttons.
 - `src/games/registry.ts` — Single source of truth (`BLOCK_GAMES`) for plugging in games.
 - `src/games/<game-id>/` — Self-contained game module:
-  - **Namespace scene keys** (`<game-id>:menu`, `<game-id>:game`, `<game-id>:result`) and **texture keys** (`pd_*`, `pa_*`) so games never collide.
-  - Export a `BlockGameDefinition` from `src/games/<game-id>/index.ts` and register it in `src/games/registry.ts`.
+  - **Namespace scene keys** (`<game-id>:menu`, `<game-id>:game`, `<game-id>:result`) and **texture keys** (`drones_*`, `ants_*`) so games never collide.
+  - Export a `BlockGameDefinition` from `src/games/<game-id>/index.ts` and register it in `src/games/registry.ts` (automatically adds it to Hub and exposes `/<game-id>`).
 
 ## Product & UX Preferences
 
@@ -59,13 +63,13 @@ The repository hosts a **collection of mobile-friendly HTML5 block games** built
 
 ## Game-Specific Decisions
 
-### Pixel Drones (`src/games/pixel-drones/`)
+### Drones (`src/games/drones/`, `/drones`)
 - **Grid:** `64×64` (rendered at integer `7px` cells = `448×448px`), 5 conveyor belts, 5 active dock slots.
 - **Drones:** Intended ammo range `10–15` charges (hard-coded in `levelBelts.ts`; *Sunny Duck* preserves a solvable unmerged tail down to `8` so completion stays guaranteed).
 - **Targeting rule:** `'bottom'` — only the **lowest remaining block in each column** is eligible to be shot (preferring lowest row first, tie-breaking by horizontal distance).
 - **Fire rate:** `68ms` interval with throttled SFX so 64×64 clears feel brisk and musical.
 
-### Pixel Ants (`src/games/pixel-ants/`)
+### Ants (`src/games/ants/`, `/ants`)
 - **Grid:** `32×32` (downsampled from `SHARED_LEVELS` via 2×2 majority vote, rendered at `11px` cells = `352×352px` inside a visible 1-cell outer marching track), 5 conveyor belts, 5 active colony pads, central **anthill** between the belts and grid.
 - **Concurrency cap:** `maxActiveAnts: 20` simultaneous live ants (marching + eating + returning combined), shown via the live `ACTIVE ANTS` gauge.
 - **Targeting rule:** `'exposed-8'` — only blocks with **at least one open neighbor among all 8 surrounding cells** (cardinals + diagonals, or board border) are eligible.

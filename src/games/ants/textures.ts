@@ -1,15 +1,15 @@
 import type Phaser from 'phaser';
 import { COLOR_KEYS, drawColorGlyph, PALETTE } from '../../shared/palette';
 
-export const PIXEL_ANTS_TEX = {
-  colony: (color: string) => `pa_colony_${color}`,
-  ant: (color: string) => `pa_ant_${color}`,
-  anthill: 'pa_anthill',
-  beltTile: 'pa_belt_tile',
+export const ANTS_TEX = {
+  colony: (color: string) => `ants_colony_${color}`,
+  ant: (color: string) => `ants_ant_${color}`,
+  anthill: 'ants_anthill',
+  beltTile: 'ants_belt_tile',
 } as const;
 
-/** Registers procedural textures unique to Pixel Ants (`pa_` namespaced). */
-export function registerPixelAntsTextures(scene: Phaser.Scene): void {
+/** Registers procedural textures unique to Ants (`ants_` namespaced). */
+export function registerAntsTextures(scene: Phaser.Scene): void {
   // 1. Colony spawner blocks per color (80x80)
   const size = 80;
   const cx = size / 2;
@@ -17,7 +17,7 @@ export function registerPixelAntsTextures(scene: Phaser.Scene): void {
 
   for (const key of COLOR_KEYS) {
     const entry = PALETTE[key];
-    const texKey = PIXEL_ANTS_TEX.colony(key);
+    const texKey = ANTS_TEX.colony(key);
     if (!scene.textures.exists(texKey)) {
       const g = scene.make.graphics({ x: 0, y: 0 });
 
@@ -60,7 +60,7 @@ export function registerPixelAntsTextures(scene: Phaser.Scene): void {
     }
 
     // 2. Top-down ant sprite per color (facing UP = -Y, 24x30)
-    const antKey = PIXEL_ANTS_TEX.ant(key);
+    const antKey = ANTS_TEX.ant(key);
     if (!scene.textures.exists(antKey)) {
       const g = scene.make.graphics({ x: 0, y: 0 });
       const ax = 12;
@@ -111,7 +111,7 @@ export function registerPixelAntsTextures(scene: Phaser.Scene): void {
   }
 
   // 3. Sculpted earthy anthill mound (220x74)
-  if (!scene.textures.exists(PIXEL_ANTS_TEX.anthill)) {
+  if (!scene.textures.exists(ANTS_TEX.anthill)) {
     const g = scene.make.graphics({ x: 0, y: 0 });
     // Soft ground shadow
     g.fillStyle(0x000000, 0.35);
@@ -148,12 +148,12 @@ export function registerPixelAntsTextures(scene: Phaser.Scene): void {
     g.lineStyle(1.8, 0xffb423, 0.42);
     g.strokeEllipse(110, 31, 42, 15);
 
-    g.generateTexture(PIXEL_ANTS_TEX.anthill, 220, 74);
+    g.generateTexture(ANTS_TEX.anthill, 220, 74);
     g.destroy();
   }
 
   // 4. Warm earthy conveyor tread tile (92x48)
-  if (!scene.textures.exists(PIXEL_ANTS_TEX.beltTile)) {
+  if (!scene.textures.exists(ANTS_TEX.beltTile)) {
     const g = scene.make.graphics({ x: 0, y: 0 });
     g.fillStyle(0x211b17, 1);
     g.fillRect(0, 0, 92, 48);
@@ -172,7 +172,7 @@ export function registerPixelAntsTextures(scene: Phaser.Scene): void {
     g.fillRect(0, 0, 5, 48);
     g.fillRect(87, 0, 5, 48);
 
-    g.generateTexture(PIXEL_ANTS_TEX.beltTile, 92, 48);
+    g.generateTexture(ANTS_TEX.beltTile, 92, 48);
     g.destroy();
   }
 }

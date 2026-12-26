@@ -1,7 +1,7 @@
 import type { CompactBeltItem } from '../../shared/palette';
 
 /**
- * Hard-coded 5-belt drone queues for every Pixel Drones level (64x64, lowest-per-column).
+ * Hard-coded 5-belt drone queues for every Drones level (64x64, lowest-per-column).
  * Color codes: C=coral, A=amber, G=green, T=teal, B=blue, P=purple, K=pink.
  * Every level is verified to have at least one complete 5-slot solution sequence.
  */

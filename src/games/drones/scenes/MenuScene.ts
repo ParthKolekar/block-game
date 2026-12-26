@@ -9,25 +9,26 @@ import {
   createPillButton,
   drawBlueprintBackground,
 } from '../../../shared/ui';
+import { navigateToHub } from '../../../shared/routing';
 import { DEFAULT_MODE_ID } from '../modes';
 import { DroneSprite } from '../objects/DroneSprite';
-import { PIXEL_DRONES_TEX } from '../textures';
+import { DRONES_TEX } from '../textures';
 
-export const PIXEL_DRONES_GAME_ID = 'pixel-drones';
+export const DRONES_GAME_ID = 'drones';
 
-export const PIXEL_DRONES_SCENES = {
-  menu: 'pixel-drones:menu',
-  game: 'pixel-drones:game',
-  result: 'pixel-drones:result',
+export const DRONES_SCENES = {
+  menu: 'drones:menu',
+  game: 'drones:game',
+  result: 'drones:result',
 } as const;
 
-export class PixelDronesMenuScene extends Phaser.Scene {
+export class DronesMenuScene extends Phaser.Scene {
   private selectedLevel = 0;
   private heroDrones: DroneSprite[] = [];
   private beltTiles: Phaser.GameObjects.TileSprite[] = [];
 
   constructor() {
-    super(PIXEL_DRONES_SCENES.menu);
+    super(DRONES_SCENES.menu);
   }
 
   create(): void {
@@ -39,31 +40,20 @@ export class PixelDronesMenuScene extends Phaser.Scene {
 
     const beltPositions = [70, 170, 270, 370, 470];
     for (const bx of beltPositions) {
-      const tile = this.add.tileSprite(bx, height - 110, 82, 260, PIXEL_DRONES_TEX.beltTile);
+      const tile = this.add.tileSprite(bx, height - 110, 82, 260, DRONES_TEX.beltTile);
       tile.setAlpha(0.28);
       this.beltTiles.push(tile);
     }
 
     createIconButton(this, 40, 44, 'home', () => {
       sound.playTap();
-      this.scene.start('HubScene');
+      navigateToHub(this);
     });
 
     this.add
-      .text(width / 2, 136, 'PIXEL', {
+      .text(width / 2, 164, 'DRONES', {
         fontFamily: UI_FONT,
-        fontSize: '58px',
-        fontStyle: 'bold',
-        color: '#f8fafc',
-        stroke: '#0f172a',
-        strokeThickness: 8,
-      })
-      .setOrigin(0.5);
-
-    this.add
-      .text(width / 2, 188, 'DRONES', {
-        fontFamily: UI_FONT,
-        fontSize: '48px',
+        fontSize: '64px',
         fontStyle: 'bold',
         color: '#ffb423',
         stroke: '#0f172a',
@@ -97,7 +87,7 @@ export class PixelDronesMenuScene extends Phaser.Scene {
       });
     });
 
-    const clearedLevels = loadClearedLevels(PIXEL_DRONES_GAME_ID);
+    const clearedLevels = loadClearedLevels(DRONES_GAME_ID);
     this.add
       .text(width / 2, 376, 'SELECT LEVEL', {
         fontFamily: UI_FONT,
@@ -199,7 +189,7 @@ export class PixelDronesMenuScene extends Phaser.Scene {
         sound.playDock();
         this.cameras.main.fadeOut(160, 10, 16, 28);
         this.time.delayedCall(160, () => {
-          this.scene.start(PIXEL_DRONES_SCENES.game, {
+          this.scene.start(DRONES_SCENES.game, {
             levelIndex: this.selectedLevel,
             modeId: DEFAULT_MODE_ID,
           });

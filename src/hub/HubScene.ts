@@ -5,6 +5,7 @@ import { COLOR_KEYS, PALETTE, UI_FONT } from '../shared/palette';
 import { getClearedLevelCount } from '../shared/storage';
 import { SHARED_LEVELS } from '../shared/levels';
 import { createPillButton, drawBlueprintBackground } from '../shared/ui';
+import { syncDocumentTitle, updateRoute } from '../shared/routing';
 
 export class HubScene extends Phaser.Scene {
   private previewUpdaters: Array<(delta: number) => void> = [];
@@ -169,7 +170,7 @@ export class HubScene extends Phaser.Scene {
       0x22c55e,
       0x16a34a,
       '#052e16',
-      () => this.launchGame(game.entrySceneKey),
+      () => this.launchGame(game),
       '22px',
     );
     card.add(playBtn);
@@ -236,7 +237,7 @@ export class HubScene extends Phaser.Scene {
 
     const zone = this.add.zone(0, 0, cardW, cardH).setInteractive({ useHandCursor: true });
     card.add(zone);
-    zone.on('pointerdown', () => this.launchGame(game.entrySceneKey));
+    zone.on('pointerdown', () => this.launchGame(game));
   }
 
   private renderComingSoonBanner(cx: number, cy: number, w: number, h: number): void {
@@ -266,12 +267,14 @@ export class HubScene extends Phaser.Scene {
     );
   }
 
-  private launchGame(sceneKey: string): void {
+  private launchGame(target: (typeof BLOCK_GAMES)[number]): void {
     sound.unlock();
     sound.playDock();
+    updateRoute(`/${target.id}`);
+    syncDocumentTitle(target.title);
     this.cameras.main.fadeOut(160, 10, 16, 28);
     this.time.delayedCall(160, () => {
-      this.scene.start(sceneKey);
+      this.scene.start(target.entrySceneKey);
     });
   }
 

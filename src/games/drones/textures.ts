@@ -1,21 +1,21 @@
 import type Phaser from 'phaser';
 import { COLOR_KEYS, drawColorGlyph, PALETTE } from '../../shared/palette';
 
-export const PIXEL_DRONES_TEX = {
-  drone: (color: string) => `pd_drone_${color}`,
-  rotor: 'pd_rotor',
-  beltTile: 'pd_belt_tile',
+export const DRONES_TEX = {
+  drone: (color: string) => `drones_drone_${color}`,
+  rotor: 'drones_rotor',
+  beltTile: 'drones_belt_tile',
 } as const;
 
-/** Generates procedural textures unique to Pixel Drones (`pd_` namespaced). */
-export function registerPixelDronesTextures(scene: Phaser.Scene): void {
+/** Generates procedural textures unique to Drones (`drones_` namespaced). */
+export function registerDronesTextures(scene: Phaser.Scene): void {
   const droneSize = 84;
   const cx = droneSize / 2;
   const cy = droneSize / 2;
 
   for (const key of COLOR_KEYS) {
     const entry = PALETTE[key];
-    const texKey = PIXEL_DRONES_TEX.drone(key);
+    const texKey = DRONES_TEX.drone(key);
     if (scene.textures.exists(texKey)) continue;
 
     const g = scene.make.graphics({ x: 0, y: 0 });
@@ -70,18 +70,18 @@ export function registerPixelDronesTextures(scene: Phaser.Scene): void {
     g.destroy();
   }
 
-  if (!scene.textures.exists(PIXEL_DRONES_TEX.rotor)) {
+  if (!scene.textures.exists(DRONES_TEX.rotor)) {
     const g = scene.make.graphics({ x: 0, y: 0 });
     g.fillStyle(0xe2e8f0, 0.52);
     g.fillEllipse(14, 14, 24, 5.5);
     g.fillEllipse(14, 14, 5.5, 24);
     g.fillStyle(0xffffff, 0.85);
     g.fillCircle(14, 14, 3);
-    g.generateTexture(PIXEL_DRONES_TEX.rotor, 28, 28);
+    g.generateTexture(DRONES_TEX.rotor, 28, 28);
     g.destroy();
   }
 
-  if (!scene.textures.exists(PIXEL_DRONES_TEX.beltTile)) {
+  if (!scene.textures.exists(DRONES_TEX.beltTile)) {
     const g = scene.make.graphics({ x: 0, y: 0 });
     g.fillStyle(0x1b2436, 1);
     g.fillRect(0, 0, 92, 48);
@@ -100,7 +100,7 @@ export function registerPixelDronesTextures(scene: Phaser.Scene): void {
     g.fillRect(0, 0, 5, 48);
     g.fillRect(87, 0, 5, 48);
 
-    g.generateTexture(PIXEL_DRONES_TEX.beltTile, 92, 48);
+    g.generateTexture(DRONES_TEX.beltTile, 92, 48);
     g.destroy();
   }
 }

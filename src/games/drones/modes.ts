@@ -1,7 +1,7 @@
 import type { GameModeConfig } from './types';
 
 /**
- * Mode registry for Pixel Drones.
+ * Mode registry for Drones.
  * Alternate variations (e.g. Rush, Bottom-Only, Free-Target, Any-Lane)
  * can be registered here without changing the core scene logic.
  */

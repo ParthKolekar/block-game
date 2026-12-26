@@ -9,24 +9,25 @@ import {
   createPillButton,
   drawBlueprintBackground,
 } from '../../../shared/ui';
+import { navigateToHub } from '../../../shared/routing';
 import { DEFAULT_ANT_MODE_ID } from '../modes';
-import { PIXEL_ANTS_TEX } from '../textures';
+import { ANTS_TEX } from '../textures';
 
-export const PIXEL_ANTS_GAME_ID = 'pixel-ants';
+export const ANTS_GAME_ID = 'ants';
 
-export const PIXEL_ANTS_SCENES = {
-  menu: 'pixel-ants:menu',
-  game: 'pixel-ants:game',
-  result: 'pixel-ants:result',
+export const ANTS_SCENES = {
+  menu: 'ants:menu',
+  game: 'ants:game',
+  result: 'ants:result',
 } as const;
 
-export class PixelAntsMenuScene extends Phaser.Scene {
+export class AntsMenuScene extends Phaser.Scene {
   private selectedLevel = 0;
   private ants: { sprite: Phaser.GameObjects.Image; phase: number; speed: number }[] = [];
   private beltTiles: Phaser.GameObjects.TileSprite[] = [];
 
   constructor() {
-    super(PIXEL_ANTS_SCENES.menu);
+    super(ANTS_SCENES.menu);
   }
 
   create(): void {
@@ -38,31 +39,20 @@ export class PixelAntsMenuScene extends Phaser.Scene {
 
     const beltPositions = [70, 170, 270, 370, 470];
     for (const bx of beltPositions) {
-      const tile = this.add.tileSprite(bx, height - 110, 82, 260, PIXEL_ANTS_TEX.beltTile);
+      const tile = this.add.tileSprite(bx, height - 110, 82, 260, ANTS_TEX.beltTile);
       tile.setAlpha(0.32);
       this.beltTiles.push(tile);
     }
 
     createIconButton(this, 40, 44, 'home', () => {
       sound.playTap();
-      this.scene.start('HubScene');
+      navigateToHub(this);
     });
 
     this.add
-      .text(width / 2, 136, 'PIXEL', {
+      .text(width / 2, 164, 'ANTS', {
         fontFamily: UI_FONT,
-        fontSize: '58px',
-        fontStyle: 'bold',
-        color: '#f8fafc',
-        stroke: '#0f172a',
-        strokeThickness: 8,
-      })
-      .setOrigin(0.5);
-
-    this.add
-      .text(width / 2, 188, 'ANTS', {
-        fontFamily: UI_FONT,
-        fontSize: '48px',
+        fontSize: '64px',
         fontStyle: 'bold',
         color: '#f46c46',
         stroke: '#0f172a',
@@ -71,16 +61,16 @@ export class PixelAntsMenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     // Decorative anthill + scurrying showcase ants across all 7 accessible colors
-    this.add.image(width / 2, 316, PIXEL_ANTS_TEX.anthill).setScale(0.76);
+    this.add.image(width / 2, 316, ANTS_TEX.anthill).setScale(0.76);
     const span = 62;
     const rowStartX = width / 2 - ((COLOR_KEYS.length - 1) * span) / 2;
     COLOR_KEYS.forEach((color, idx) => {
-      const ant = this.add.image(rowStartX + idx * span, 280, PIXEL_ANTS_TEX.ant(color));
+      const ant = this.add.image(rowStartX + idx * span, 280, ANTS_TEX.ant(color));
       ant.setScale(1.15);
       this.ants.push({ sprite: ant, phase: idx * 0.9, speed: 5 + (idx % 3) });
     });
 
-    const clearedLevels = loadClearedLevels(PIXEL_ANTS_GAME_ID);
+    const clearedLevels = loadClearedLevels(ANTS_GAME_ID);
     this.add
       .text(width / 2, 376, 'SELECT LEVEL', {
         fontFamily: UI_FONT,
@@ -181,7 +171,7 @@ export class PixelAntsMenuScene extends Phaser.Scene {
         sound.playDock();
         this.cameras.main.fadeOut(160, 10, 16, 28);
         this.time.delayedCall(160, () => {
-          this.scene.start(PIXEL_ANTS_SCENES.game, {
+          this.scene.start(ANTS_SCENES.game, {
             levelIndex: this.selectedLevel,
             modeId: DEFAULT_ANT_MODE_ID,
           });
