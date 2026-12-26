@@ -138,8 +138,6 @@ export class AntsGameScene extends Phaser.Scene {
 
   private progressFill!: Phaser.GameObjects.Graphics;
   private progressText!: Phaser.GameObjects.Text;
-  private antCapFill!: Phaser.GameObjects.Graphics;
-  private antCapText!: Phaser.GameObjects.Text;
   private anthillImage!: Phaser.GameObjects.Image;
   private colorCountTexts = new Map<ColorKey, Phaser.GameObjects.Text>();
   private colorRemaining: Record<ColorKey, number> = createEmptyColorCounts();
@@ -223,7 +221,6 @@ export class AntsGameScene extends Phaser.Scene {
     this.refreshExposedMatrix();
     this.refreshSlotVisuals();
     this.refreshBeltReadyStates();
-    this.updateAntCapMeter();
     this.cameras.main.fadeIn(180, 10, 16, 28);
   }
 
@@ -449,66 +446,6 @@ export class AntsGameScene extends Phaser.Scene {
     this.anthillImage = this.add
       .image(ANTHILL_POS.x, ANTHILL_POS.y, ANTS_TEX.anthill)
       .setDepth(18);
-
-    // Compact Active Ants capacity gauge on the right side of the anthill band
-    this.add
-      .text(86, ANTHILL_POS.y - 12, 'ACTIVE ANTS', {
-        fontFamily: UI_FONT,
-        fontSize: '10px',
-        fontStyle: 'bold',
-        color: '#cbd5e1',
-        letterSpacing: 1.1,
-      })
-      .setOrigin(0.5)
-      .setDepth(22);
-
-    const meterBg = this.add.graphics().setDepth(21);
-    meterBg.fillStyle(0x0f172a, 0.92);
-    meterBg.fillRoundedRect(32, ANTHILL_POS.y + 1, 108, 16, 8);
-    meterBg.lineStyle(1.3, 0x6b442a, 0.85);
-    meterBg.strokeRoundedRect(32, ANTHILL_POS.y + 1, 108, 16, 8);
-
-    this.antCapFill = this.add.graphics().setDepth(22);
-    this.antCapText = this.add
-      .text(86, ANTHILL_POS.y + 9, `0 / ${this.mode.maxActiveAnts}`, {
-        fontFamily: UI_FONT,
-        fontSize: '10px',
-        fontStyle: 'bold',
-        color: '#f8fafc',
-        stroke: '#0f172a',
-        strokeThickness: 2,
-      })
-      .setOrigin(0.5)
-      .setDepth(23);
-
-    // Right side label
-    this.add
-      .text(454, ANTHILL_POS.y, 'ANTHILL', {
-        fontFamily: UI_FONT,
-        fontSize: '11px',
-        fontStyle: 'bold',
-        color: '#ffd87a',
-        letterSpacing: 1.1,
-      })
-      .setOrigin(0.5)
-      .setDepth(22);
-  }
-
-  private updateAntCapMeter(): void {
-    const count = this.ants.length;
-    const cap = this.mode.maxActiveAnts;
-    const ratio = Math.min(1, count / cap);
-
-    let fillColor = 0x00cccb;
-    if (ratio >= 1) fillColor = 0xe52d6d;
-    else if (ratio >= 0.72) fillColor = 0xffb423;
-
-    this.antCapFill.clear();
-    if (ratio > 0) {
-      this.antCapFill.fillStyle(fillColor, 1);
-      this.antCapFill.fillRoundedRect(34, ANTHILL_POS.y + 3, Math.max(8, 104 * ratio), 12, 6);
-    }
-    this.antCapText.setText(`${count} / ${cap}`);
   }
 
   private drawSlotDeck(width: number): void {
@@ -1063,7 +1000,6 @@ export class AntsGameScene extends Phaser.Scene {
       wigglePhase: Math.random() * Math.PI * 2,
     });
 
-    this.updateAntCapMeter();
     sound.playShoot();
 
     if (remaining <= 0) {
@@ -1174,7 +1110,6 @@ export class AntsGameScene extends Phaser.Scene {
     }
     ant.sprite.destroy();
     this.ants.splice(index, 1);
-    this.updateAntCapMeter();
   }
 
   private despawnColonyBlock(slot: SlotState, delayMs = 0): void {
@@ -1478,8 +1413,7 @@ export class AntsGameScene extends Phaser.Scene {
 
     if (this.gameOver) return;
 
-    // 2. Spawn new ants from active colony blocks while respecting maxActiveAnts cap
-    const canSpawnMore = this.ants.length < this.mode.maxActiveAnts;
+    // 2. Spawn new ants from active colony blocks while respecting global and per-slot caps
     let anySlotActive = false;
     let occupiedCount = 0;
 
@@ -1502,7 +1436,10 @@ export class AntsGameScene extends Phaser.Scene {
       const target = this.findTargetForColony(slot);
       if (target) {
         anySlotActive = true;
-        if (canSpawnMore && this.ants.length < this.mode.maxActiveAnts) {
+        const canSpawnMore =
+          this.ants.length < this.mode.maxActiveAnts &&
+          slot.antsInFlight < this.mode.maxActiveAntsPerSlot;
+        if (canSpawnMore) {
           colony.setStatus('active');
           slot.cooldownMs -= delta;
           if (slot.cooldownMs <= 0 && colony.spec.antsLeft > 0) {

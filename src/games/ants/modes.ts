@@ -7,6 +7,7 @@ export const CLASSIC_ANT_MODE: AntModeConfig = {
   beltCount: 5,
   slotCount: 5,
   maxActiveAnts: 20,
+  maxActiveAntsPerSlot: 8,
   antSpeed: 310,
   eatDurationMs: 195,
   spawnIntervalMs: 140,
