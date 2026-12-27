@@ -82,12 +82,13 @@ export class HubScene extends Phaser.Scene {
       this.renderFeaturedCard(BLOCK_GAMES[0], width / 2, 516, 444, 396);
       this.renderComingSoonBanner(width / 2, 796, 444, 108);
     } else {
+      const multiRow = BLOCK_GAMES.length > 2;
       const cardW = 228;
-      const cardH = 304;
+      const cardH = multiRow ? 268 : 304;
       const gapX = 20;
-      const gapY = 20;
+      const gapY = multiRow ? 18 : 20;
       const startX = width / 2 - cardW / 2 - gapX / 2;
-      const startY = 488;
+      const startY = multiRow ? 464 : 488;
 
       BLOCK_GAMES.forEach((game, idx) => {
         const col = idx % 2;
@@ -199,21 +200,23 @@ export class HubScene extends Phaser.Scene {
     bg.strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 20);
     card.add(bg);
 
+    const stageH = cardH - 120;
     const stage = this.add.graphics();
     stage.fillStyle(0x0b1220, 0.9);
-    stage.fillRoundedRect(-cardW / 2 + 14, -cardH / 2 + 14, cardW - 28, 168, 14);
+    stage.fillRoundedRect(-cardW / 2 + 14, -cardH / 2 + 14, cardW - 28, stageH, 14);
     stage.lineStyle(1.2, 0x334155, 0.65);
-    stage.strokeRoundedRect(-cardW / 2 + 14, -cardH / 2 + 14, cardW - 28, 168, 14);
+    stage.strokeRoundedRect(-cardW / 2 + 14, -cardH / 2 + 14, cardW - 28, stageH, 14);
     card.add(stage);
 
-    const previewContainer = this.add.container(0, -cardH / 2 + 98);
+    const previewContainer = this.add.container(0, -cardH / 2 + 14 + stageH / 2);
+    if (BLOCK_GAMES.length > 2) previewContainer.setScale(0.88);
     card.add(previewContainer);
-    const handle = game.drawPreview?.(this, previewContainer, cardW - 44, 148);
+    const handle = game.drawPreview?.(this, previewContainer, cardW - 44, stageH - 16);
     if (handle?.update) this.previewUpdaters.push(handle.update);
 
     card.add(
       this.add
-        .text(0, 62, game.title, {
+        .text(0, cardH / 2 - 74, game.title, {
           fontFamily: UI_FONT,
           fontSize: '20px',
           fontStyle: 'bold',
@@ -222,14 +225,23 @@ export class HubScene extends Phaser.Scene {
         .setOrigin(0.5),
     );
 
-    const cleared = getClearedLevelCount(game.id);
+    let statusText = 'Tap to play';
+    let statusColor = '#ffb423';
+    if (!game.endless) {
+      const cleared = getClearedLevelCount(game.id);
+      if (cleared > 0) {
+        statusText = `${cleared}/${game.levelCount} cleared`;
+        statusColor = '#00cccb';
+      }
+    }
+
     card.add(
       this.add
-        .text(0, 98, cleared > 0 ? `${cleared}/${game.levelCount} cleared` : 'Tap to play', {
+        .text(0, cardH / 2 - 38, statusText, {
           fontFamily: UI_FONT,
           fontSize: '13px',
           fontStyle: 'bold',
-          color: cleared > 0 ? '#00cccb' : '#ffb423',
+          color: statusColor,
         })
         .setOrigin(0.5),
     );

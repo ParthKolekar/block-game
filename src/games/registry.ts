@@ -1,5 +1,6 @@
 import type { BlockGameDefinition } from '../shared/types';
 import { antsGame } from './ants';
+import { assemblrGame } from './assemblr';
 import { dronesGame } from './drones';
 
 /**
@@ -9,4 +10,4 @@ import { dronesGame } from './drones';
  *   2. Add it to `BLOCK_GAMES` below.
  * BootScene, HubScene, and main.ts pick it up automatically.
  */
-export const BLOCK_GAMES: BlockGameDefinition[] = [dronesGame, antsGame];
+export const BLOCK_GAMES: BlockGameDefinition[] = [dronesGame, antsGame, assemblrGame];
