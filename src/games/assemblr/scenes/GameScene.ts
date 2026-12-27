@@ -80,6 +80,8 @@ export class AssemblrGameScene extends Phaser.Scene {
   }
 
   private buildRobots(): void {
+    const topLeftX = 186;
+    const topRightX = 354;
     const sideIntakeY = 204;
     const configs: Array<{
       side: RobotSide;
@@ -90,15 +92,23 @@ export class AssemblrGameScene extends Phaser.Scene {
       intakeS: number;
     }> = [
       {
-        side: 'north',
-        homeX: 270,
-        homeY: 136,
-        intakeX: 270,
+        side: 'top-left',
+        homeX: topLeftX,
+        homeY: 126,
+        intakeX: topLeftX,
         intakeY: LOOP_TOP,
-        intakeS: LOOP_W / 2,
+        intakeS: topLeftX - LOOP_LEFT,
       },
       {
-        side: 'east',
+        side: 'top-right',
+        homeX: topRightX,
+        homeY: 126,
+        intakeX: topRightX,
+        intakeY: LOOP_TOP,
+        intakeS: topRightX - LOOP_LEFT,
+      },
+      {
+        side: 'right-top',
         homeX: 480,
         homeY: 196,
         intakeX: LOOP_RIGHT,
@@ -106,15 +116,7 @@ export class AssemblrGameScene extends Phaser.Scene {
         intakeS: LOOP_W + (sideIntakeY - LOOP_TOP),
       },
       {
-        side: 'south',
-        homeX: 270,
-        homeY: 452,
-        intakeX: 270,
-        intakeY: LOOP_BOTTOM,
-        intakeS: LOOP_W + LOOP_H + LOOP_W / 2,
-      },
-      {
-        side: 'west',
+        side: 'left-top',
         homeX: 60,
         homeY: 196,
         intakeX: LOOP_LEFT,
@@ -124,10 +126,10 @@ export class AssemblrGameScene extends Phaser.Scene {
     ];
 
     this.robots = configs.map((cfg) => {
-      const bay = this.add.graphics().setDepth(cfg.side === 'south' ? 19 : 14);
-      bay.fillStyle(0x0b1220, cfg.side === 'south' ? 0.9 : 0.72);
+      const bay = this.add.graphics().setDepth(14);
+      bay.fillStyle(0x0b1220, 0.72);
       bay.fillRoundedRect(cfg.homeX - 30, cfg.homeY - 25, 60, 50, 12);
-      bay.lineStyle(1.5, 0x334155, cfg.side === 'south' ? 0.85 : 0.65);
+      bay.lineStyle(1.5, 0x334155, 0.65);
       bay.strokeRoundedRect(cfg.homeX - 30, cfg.homeY - 25, 60, 50, 12);
 
       const robot = new RobotCustomer(this, cfg.side, cfg.homeX, cfg.homeY, cfg.intakeX, cfg.intakeY);
@@ -248,7 +250,7 @@ export class AssemblrGameScene extends Phaser.Scene {
     this.pulsePhase += dtSec * 4.5;
 
     this.centralBelt.step(getCentralBeltSpeed(this.customersServed), dtSec);
-    this.inputDeck.step(dt, dtSec, this.centralBelt.getOccupiedCount(), this.feeders);
+    this.inputDeck.step(dt, dtSec, this.feeders);
     if (this.feeders.step(dtSec, this.centralBelt)) {
       this.jamTimerMs = 0;
     }

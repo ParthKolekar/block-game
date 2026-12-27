@@ -14,7 +14,6 @@ import {
   UNLOAD_INTERVAL_MS,
 } from '../layout';
 import {
-  CENTRAL_BELT_CAPACITY,
   FEEDER_BELT_CAPACITY,
   INPUT_BELT_COUNT,
   PART_MAP,
@@ -88,21 +87,16 @@ export class InputDeck {
     this.setupDragHandlers();
   }
 
-  /** Scrolls input belt treads and auto-unloads staging slots (strictly no feeder queuing). */
-  step(dt: number, dtSec: number, occupiedCentral: number, feeders: FeederBelts): void {
+  /** Scrolls input belt treads and unloads each slot independently up to its feeder's capacity. */
+  step(dt: number, dtSec: number, feeders: FeederBelts): void {
     for (const col of this.inputBelts) {
       col.tile.tilePositionY += 28 * dtSec;
     }
 
-    const inFlight = feeders.getTotalInFlight();
-    const centralHasSpace = occupiedCentral + inFlight < CENTRAL_BELT_CAPACITY;
-    let remainingBudget = Math.max(0, CENTRAL_BELT_CAPACITY - (occupiedCentral + inFlight));
-
     for (const slot of this.stagingSlots) {
       if (!slot.part || slot.remaining <= 0 || slot.arriving) continue;
 
-      const feederHasSpace = feeders.getPartCount(slot.index) < FEEDER_BELT_CAPACITY;
-      const shouldBlock = !centralHasSpace || remainingBudget <= 0 || !feederHasSpace;
+      const shouldBlock = feeders.getPartCount(slot.index) >= FEEDER_BELT_CAPACITY;
       if (shouldBlock !== slot.blocked) {
         slot.blocked = shouldBlock;
         this.redrawStagingSlot(slot);
@@ -119,7 +113,6 @@ export class InputDeck {
         continue;
       }
       slot.remaining -= 1;
-      remainingBudget -= 1;
 
       if (slot.remaining <= 0) {
         slot.part = null;
@@ -142,7 +135,7 @@ export class InputDeck {
 
     for (let i = 0; i < STAGING_SLOT_COUNT; i++) {
       const x = getColumnX(i);
-      const container = this.scene.add.container(x, SLOT_ROW_Y).setDepth(15);
+      const container = this.scene.add.container(x, SLOT_ROW_Y).setDepth(12);
 
       const bg = this.scene.add.graphics();
       const chevron = this.scene.add.graphics().setVisible(false);
@@ -358,11 +351,7 @@ export class InputDeck {
             Math.abs(pointer.y - slot.y) <= SLOT_H * 0.85,
         );
       } else {
-        const own = this.stagingSlots[drag.beltIndex];
-        targetSlot =
-          own && own.part === null && !own.arriving
-            ? own
-            : this.stagingSlots.find((slot) => slot.part === null && !slot.arriving);
+        targetSlot = this.findNearestOpenSlot(drag.beltIndex);
       }
 
       if (targetSlot) {
@@ -375,6 +364,20 @@ export class InputDeck {
         this.layoutColumn(col, true);
       }
     });
+  }
+
+  private findNearestOpenSlot(beltIndex: number): StagingSlot | undefined {
+    let best: StagingSlot | undefined;
+    let bestDist = Infinity;
+    for (const slot of this.stagingSlots) {
+      if (slot.part !== null || slot.arriving) continue;
+      const dist = Math.abs(slot.index - beltIndex);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = slot;
+      }
+    }
+    return best;
   }
 
   private loadCrateIntoSlot(crate: InputCrateVisual, col: InputBeltColumn, slot: StagingSlot): void {

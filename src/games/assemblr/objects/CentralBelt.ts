@@ -195,17 +195,15 @@ export class CentralBelt {
     this.courtyardGfx.clear();
 
     if (jamRatio > 0) {
-      this.courtyardGfx.lineStyle(5, 0xef4444, 0.95);
-      this.courtyardGfx.beginPath();
-      this.courtyardGfx.arc(
-        270,
-        LOOP_MID_Y,
-        44,
-        -Math.PI / 2,
-        -Math.PI / 2 + Math.PI * 2 * jamRatio,
-        false,
-      );
-      this.courtyardGfx.strokePath();
+      // Frame the courtyard perimeter in red so the centered South robot stays unobstructed.
+      const x = BELT_RECT.x + TRACK_W + 4;
+      const y = BELT_RECT.y + TRACK_W + 4;
+      const w = BELT_RECT.w - TRACK_W * 2 - 8;
+      const h = BELT_RECT.h - TRACK_W * 2 - 8;
+      this.courtyardGfx.lineStyle(5, 0xef4444, 0.35 + jamRatio * 0.6);
+      this.courtyardGfx.strokeRoundedRect(x, y, w, h, 12);
+      this.courtyardGfx.fillStyle(0xef4444, 0.14 * jamRatio);
+      this.courtyardGfx.fillRoundedRect(x, y, w, h, 12);
     }
   }
 

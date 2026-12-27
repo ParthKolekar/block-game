@@ -26,7 +26,7 @@ import type { CentralBelt } from './CentralBelt';
 
 interface FeederPart {
   part: PartKey;
-  sprite: Phaser.GameObjects.Image;
+  container: Phaser.GameObjects.Container;
   waypoints: Point[];
   segIndex: number;
   x: number;
@@ -35,6 +35,7 @@ interface FeederPart {
 }
 
 interface DedicatedFeeder {
+  slotX: number;
   dockX: number;
   dockY: number;
   gateS: number;
@@ -42,6 +43,7 @@ interface DedicatedFeeder {
   parts: FeederPart[];
   tileSprites: Phaser.GameObjects.TileSprite[];
   gateLight: Phaser.GameObjects.Graphics;
+  slotSquares: Phaser.GameObjects.Graphics;
 }
 
 /**
@@ -132,14 +134,16 @@ export class FeederBelts {
         );
       }
 
-      const dock = scene.add.graphics().setDepth(13);
+      const dock = scene.add.graphics().setDepth(12);
       dock.fillStyle(0x1e293b, 1);
       dock.fillRoundedRect(dockX - 13, dockY - 13, 26, 26, 7);
       dock.lineStyle(1.8, 0x475569, 0.95);
       dock.strokeRoundedRect(dockX - 13, dockY - 13, 26, 26, 7);
 
-      const gateLight = scene.add.graphics().setDepth(17);
+      const gateLight = scene.add.graphics().setDepth(13);
+      const slotSquares = scene.add.graphics().setDepth(18);
       const feeder: DedicatedFeeder = {
+        slotX,
         dockX,
         dockY,
         gateS,
@@ -147,8 +151,10 @@ export class FeederBelts {
         parts: [],
         tileSprites,
         gateLight,
+        slotSquares,
       };
       this.drawGateLight(feeder, 0x38bdf8);
+      this.drawSlotSquares(feeder);
       this.feeders.push(feeder);
     }
   }
@@ -157,26 +163,25 @@ export class FeederBelts {
     return this.feeders[index]?.parts.length ?? 0;
   }
 
-  getTotalInFlight(): number {
-    let count = 0;
-    for (const feeder of this.feeders) count += feeder.parts.length;
-    return count;
-  }
-
   unloadPart(index: number, part: PartKey): boolean {
     const feeder = this.feeders[index];
     if (!feeder || feeder.parts.length >= FEEDER_BELT_CAPACITY) return false;
 
-    const start = feeder.waypoints[0];
-    // Keep depth below the South robot platform (depth 24) so parts pass cleanly beneath it.
-    const sprite = this.scene.add
-      .image(start.x, start.y, ASSEMBLR_TEX.part(part))
-      .setDisplaySize(24, 24)
-      .setDepth(14);
+    const start = { x: feeder.waypoints[0].x, y: feeder.waypoints[0].y - 18 };
+    const entry = PALETTE[PART_MAP[part].color];
+    // Above dock (12), gateLight (13), and staging slots (12); below central pallets (16) and South robot (24).
+    const container = this.scene.add.container(start.x, start.y).setDepth(15);
+    const pad = this.scene.add.graphics();
+    pad.fillStyle(0x0f172a, 0.94);
+    pad.fillRoundedRect(-13, -13, 26, 26, 6);
+    pad.lineStyle(2, entry.color, 0.95);
+    pad.strokeRoundedRect(-13, -13, 26, 26, 6);
+    const icon = this.scene.add.image(0, 0, ASSEMBLR_TEX.part(part)).setDisplaySize(20, 20);
+    container.add([pad, icon]);
 
     feeder.parts.push({
       part,
-      sprite,
+      container,
       waypoints: feeder.waypoints,
       segIndex: 1,
       x: start.x,
@@ -185,7 +190,8 @@ export class FeederBelts {
     });
 
     sound.playLaunch();
-    this.drawGateLight(feeder, PALETTE[PART_MAP[part].color].light);
+    this.drawGateLight(feeder, entry.light);
+    this.drawSlotSquares(feeder);
     return true;
   }
 
@@ -211,6 +217,7 @@ export class FeederBelts {
         if (fp.atGate) {
           if (this.tryTransfer(feeder, fp, centralBelt)) {
             feeder.parts.splice(i, 1);
+            this.drawSlotSquares(feeder);
             transferred = true;
             continue;
           }
@@ -238,9 +245,10 @@ export class FeederBelts {
           fp.segIndex += 1;
           if (fp.segIndex >= fp.waypoints.length) {
             fp.atGate = true;
-            fp.sprite.setPosition(fp.x, fp.y);
+            fp.container.setPosition(fp.x, fp.y);
             if (this.tryTransfer(feeder, fp, centralBelt)) {
               feeder.parts.splice(i, 1);
+              this.drawSlotSquares(feeder);
               transferred = true;
               continue;
             }
@@ -251,7 +259,7 @@ export class FeederBelts {
           fp.x += (dx / dist) * step;
           fp.y += (dy / dist) * step;
         }
-        fp.sprite.setPosition(fp.x, fp.y);
+        fp.container.setPosition(fp.x, fp.y);
         i += 1;
       }
     }
@@ -268,8 +276,35 @@ export class FeederBelts {
   private tryTransfer(feeder: DedicatedFeeder, fp: FeederPart, centralBelt: CentralBelt): boolean {
     if (!centralBelt.tryLoadAtGate(feeder.gateS, fp.part)) return false;
     this.drawGateLight(feeder, PALETTE[PART_MAP[fp.part].color].light);
-    fp.sprite.destroy();
+    fp.container.destroy();
     return true;
+  }
+
+  /** Draws one small square slot pip per feeder capacity unit right above each staging slot. */
+  private drawSlotSquares(feeder: DedicatedFeeder): void {
+    feeder.slotSquares.clear();
+    const size = 10;
+    const gap = 5;
+    const totalW = FEEDER_BELT_CAPACITY * size + Math.max(0, FEEDER_BELT_CAPACITY - 1) * gap;
+    const startX = feeder.slotX - totalW / 2;
+    const y = SLOT_ROW_Y - SLOT_H / 2 - 14;
+
+    for (let i = 0; i < FEEDER_BELT_CAPACITY; i++) {
+      const sx = startX + i * (size + gap);
+      const occupant = feeder.parts[i];
+      if (occupant) {
+        const entry = PALETTE[PART_MAP[occupant.part].color];
+        feeder.slotSquares.fillStyle(entry.color, 1);
+        feeder.slotSquares.fillRoundedRect(sx, y, size, size, 2.5);
+        feeder.slotSquares.lineStyle(1.4, entry.light, 0.95);
+        feeder.slotSquares.strokeRoundedRect(sx, y, size, size, 2.5);
+      } else {
+        feeder.slotSquares.fillStyle(0x0b1220, 0.92);
+        feeder.slotSquares.fillRoundedRect(sx, y, size, size, 2.5);
+        feeder.slotSquares.lineStyle(1.3, 0x475569, 0.85);
+        feeder.slotSquares.strokeRoundedRect(sx, y, size, size, 2.5);
+      }
+    }
   }
 
   private drawGateLight(feeder: DedicatedFeeder, color: number): void {

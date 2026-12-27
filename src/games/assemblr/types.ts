@@ -2,7 +2,7 @@ import type { ColorKey } from '../../shared/types';
 
 export type PartKey = 'gear' | 'plate' | 'rod' | 'bolt' | 'spring' | 'coil' | 'chip';
 
-export type RobotSide = 'north' | 'east' | 'south' | 'west';
+export type RobotSide = 'top-left' | 'top-right' | 'left-top' | 'right-top';
 
 export interface PartDefinition {
   key: PartKey;

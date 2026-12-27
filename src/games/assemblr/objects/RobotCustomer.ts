@@ -93,16 +93,14 @@ export class RobotCustomer extends Phaser.GameObjects.Container {
 
   private positionOrderContainer(): void {
     switch (this.side) {
-      case 'north':
-        this.orderContainer.setPosition(0, -48);
+      case 'top-left':
+      case 'top-right':
+        this.orderContainer.setPosition(0, -44);
         break;
-      case 'south':
-        this.orderContainer.setPosition(0, 48);
-        break;
-      case 'west':
+      case 'left-top':
         this.orderContainer.setPosition(-2, 50);
         break;
-      case 'east':
+      case 'right-top':
         this.orderContainer.setPosition(2, 50);
         break;
     }
@@ -110,13 +108,12 @@ export class RobotCustomer extends Phaser.GameObjects.Container {
 
   private getSlideOffset(): { dx: number; dy: number } {
     switch (this.side) {
-      case 'north':
+      case 'top-left':
+      case 'top-right':
         return { dx: 0, dy: -90 };
-      case 'south':
-        return { dx: 0, dy: 90 };
-      case 'west':
+      case 'left-top':
         return { dx: -96, dy: 0 };
-      case 'east':
+      case 'right-top':
         return { dx: 96, dy: 0 };
     }
   }
@@ -505,44 +502,32 @@ export class RobotCustomer extends Phaser.GameObjects.Container {
     if (!this.order) return;
 
     const items = this.order.items;
-    const isHorizontal = this.side === 'north' || this.side === 'south';
-    const badgeW = isHorizontal ? 38 : 42;
-    const badgeH = 30;
+    const isTop = this.side === 'top-left' || this.side === 'top-right';
+    const maxCols = isTop ? 3 : 2;
+    const badgeW = isTop ? 38 : 42;
+    const badgeH = isTop ? 28 : 30;
     const gap = 4;
 
-    if (isHorizontal) {
-      const totalW = items.length * badgeW + Math.max(0, items.length - 1) * gap + 14;
-      const totalH = badgeH + 10;
-      this.orderBg.fillStyle(0x0b1220, 0.94);
-      this.orderBg.fillRoundedRect(-totalW / 2, -totalH / 2, totalW, totalH, 10);
-      this.orderBg.lineStyle(1.8, 0x475569, 0.9);
-      this.orderBg.strokeRoundedRect(-totalW / 2, -totalH / 2, totalW, totalH, 10);
+    const rows = Math.ceil(items.length / maxCols);
+    const cols = Math.min(maxCols, items.length);
+    const totalW = cols * badgeW + Math.max(0, cols - 1) * gap + 10;
+    const totalH = rows * badgeH + Math.max(0, rows - 1) * gap + 10;
 
-      const startX = -((items.length - 1) * (badgeW + gap)) / 2;
-      items.forEach((item, idx) => {
-        this.createBadge(item.part, startX + idx * (badgeW + gap), 0, badgeW);
-      });
-    } else {
-      // Compact 2-column grid for West / East robots (fits up to 5 parts effortlessly)
-      const cols = Math.min(2, items.length);
-      const rows = Math.ceil(items.length / 2);
-      const totalW = cols * badgeW + Math.max(0, cols - 1) * gap + 10;
-      const totalH = rows * badgeH + Math.max(0, rows - 1) * gap + 10;
-      this.orderBg.fillStyle(0x0b1220, 0.94);
-      this.orderBg.fillRoundedRect(-totalW / 2, -totalH / 2, totalW, totalH, 10);
-      this.orderBg.lineStyle(1.8, 0x475569, 0.9);
-      this.orderBg.strokeRoundedRect(-totalW / 2, -totalH / 2, totalW, totalH, 10);
+    this.orderBg.fillStyle(0x0b1220, 0.94);
+    this.orderBg.fillRoundedRect(-totalW / 2, -totalH / 2, totalW, totalH, 10);
+    this.orderBg.lineStyle(1.8, 0x475569, 0.9);
+    this.orderBg.strokeRoundedRect(-totalW / 2, -totalH / 2, totalW, totalH, 10);
 
-      items.forEach((item, idx) => {
-        const row = Math.floor(idx / 2);
-        const col = idx % 2;
-        const itemsInRow = row === rows - 1 && items.length % 2 === 1 ? 1 : 2;
-        const rowStartX = -((itemsInRow - 1) * (badgeW + gap)) / 2;
-        const bx = rowStartX + col * (badgeW + gap);
-        const by = -((rows - 1) * (badgeH + gap)) / 2 + row * (badgeH + gap);
-        this.createBadge(item.part, bx, by, badgeW);
-      });
-    }
+    // Center the last row neatly (e.g., 5 parts on top -> 3 over 2, on side -> 2 over 2 over 1).
+    items.forEach((item, idx) => {
+      const row = Math.floor(idx / maxCols);
+      const col = idx % maxCols;
+      const itemsInRow = Math.min(maxCols, items.length - row * maxCols);
+      const rowStartX = -((itemsInRow - 1) * (badgeW + gap)) / 2;
+      const bx = rowStartX + col * (badgeW + gap);
+      const by = -((rows - 1) * (badgeH + gap)) / 2 + row * (badgeH + gap);
+      this.createBadge(item.part, bx, by, badgeW);
+    });
 
     this.updateOrderBadges();
   }
