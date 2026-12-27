@@ -36,9 +36,11 @@ export const PART_KEYS: PartKey[] = PART_DEFS.map((d) => d.key);
 
 export const STAGING_SLOT_COUNT = 5;
 export const INPUT_BELT_COUNT = 5;
-export const FEEDER_BELT_CAPACITY = 5;
+export const FEEDER_BELT_CAPACITY = 2;
 /** Revolving central rectangular belt capacity (individual parts total). */
 export const CENTRAL_BELT_CAPACITY = 16;
+/** Leave at least 2 free central-belt pallets along the generated solution path for real-time headroom. */
+const MAX_SOLVER_BELT_LOAD = CENTRAL_BELT_CAPACITY - 2;
 export const CRATE_MIN_QTY = 3;
 export const CRATE_MAX_QTY = 5;
 export const TOTAL_CUSTOMERS = 40;
@@ -333,7 +335,7 @@ export function verifyRunSolution(
     served += drainSimMatches(belt, active, customers, nextIdxRef);
     const loadAfterDrain = getTotalCount(belt);
     if (loadAfterDrain > peakBeltLoad) peakBeltLoad = loadAfterDrain;
-    if (loadAfterDrain >= CENTRAL_BELT_CAPACITY) {
+    if (loadAfterDrain > MAX_SOLVER_BELT_LOAD) {
       return { solvable: false, served, peakBeltLoad, strandedParts: loadAfterDrain };
     }
   }
@@ -428,8 +430,8 @@ function tryConstructSolvableRun(rng: () => number): GeneratedRun | null {
         const finished = drainSimMatches(simBelt, simActive, customers, simNext);
         const postLoad = getTotalCount(simBelt);
 
-        // Strictly avoid ever jamming the 16-part central belt
-        if (postLoad >= CENTRAL_BELT_CAPACITY) continue;
+        // Reserve real-time headroom so the ideal path never rides right at 16/16
+        if (postLoad > MAX_SOLVER_BELT_LOAD) continue;
 
         const surplus = Math.max(0, qty - need);
         // Prefer crates that fulfill active needs, finish customers, and keep belt headroom

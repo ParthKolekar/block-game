@@ -45,7 +45,6 @@ export interface BlockGameDefinition {
   accentColor: number;
   entrySceneKey: string;
   levelCount: number;
-  endless?: boolean;
   createScenes: () => Phaser.Scene[];
   registerTextures?: (scene: Phaser.Scene) => void;
   drawPreview?: (

@@ -225,15 +225,9 @@ export class HubScene extends Phaser.Scene {
         .setOrigin(0.5),
     );
 
-    let statusText = 'Tap to play';
-    let statusColor = '#ffb423';
-    if (!game.endless) {
-      const cleared = getClearedLevelCount(game.id);
-      if (cleared > 0) {
-        statusText = `${cleared}/${game.levelCount} cleared`;
-        statusColor = '#00cccb';
-      }
-    }
+    const cleared = getClearedLevelCount(game.id);
+    const statusText = cleared > 0 ? `${cleared}/${game.levelCount} cleared` : 'Tap to play';
+    const statusColor = cleared > 0 ? '#00cccb' : '#ffb423';
 
     card.add(
       this.add
