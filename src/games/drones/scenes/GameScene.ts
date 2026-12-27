@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { sound } from '../../../shared/audio';
-import { computeExposedCells, SHARED_LEVELS } from '../../../shared/levels';
+import { computeExposedCells } from '../../../shared/levels';
 import {
   COLOR_KEYS,
   createEmptyColorCounts,
@@ -12,6 +12,7 @@ import { markLevelCleared } from '../../../shared/storage';
 import type { ColorKey } from '../../../shared/types';
 import { createIconButton, drawBlueprintBackground } from '../../../shared/ui';
 import { buildDroneLevelInstance } from '../generator';
+import { DRONE_LEVELS } from '../levels';
 import { DEFAULT_MODE_ID, getGameMode } from '../modes';
 import { DroneSprite } from '../objects/DroneSprite';
 import { DRONES_TEX } from '../textures';
@@ -150,7 +151,7 @@ export class DronesGameScene extends Phaser.Scene {
   }
 
   init(data: DroneGameSceneData): void {
-    this.levelIndex = Math.max(0, Math.min(SHARED_LEVELS.length - 1, data?.levelIndex ?? 0));
+    this.levelIndex = Math.max(0, Math.min(DRONE_LEVELS.length - 1, data?.levelIndex ?? 0));
     this.modeId = data?.modeId ?? DEFAULT_MODE_ID;
     this.mode = getGameMode(this.modeId);
   }

@@ -1,6 +1,6 @@
-import { SHARED_LEVELS } from '../../shared/levels';
 import type { BlockGameDefinition, ColorKey } from '../../shared/types';
 import { addMiniPixelGridImage } from '../../shared/ui';
+import { ANT_LEVELS } from './levels';
 import { AntsGameScene } from './scenes/GameScene';
 import {
   ANTS_GAME_ID,
@@ -16,6 +16,7 @@ export const antsGame: BlockGameDefinition = {
   tagline: 'Spawn ants from colony blocks to eat a 32×32 image and carry crumbs home.',
   accentColor: 0xf46c46,
   entrySceneKey: ANTS_SCENES.menu,
+  levelCount: ANT_LEVELS.length,
   createScenes: () => [
     new AntsMenuScene(),
     new AntsGameScene(),
@@ -23,7 +24,7 @@ export const antsGame: BlockGameDefinition = {
   ],
   registerTextures: registerAntsTextures,
   drawPreview: (scene, container) => {
-    const previewImg = addMiniPixelGridImage(scene, SHARED_LEVELS[1], 88, 88, 0, -28);
+    const previewImg = addMiniPixelGridImage(scene, ANT_LEVELS[1], 88, 88, 0, -28, ANTS_GAME_ID);
     container.add(previewImg);
 
     const mound = scene.add.image(0, 42, ANTS_TEX.anthill).setScale(0.6);

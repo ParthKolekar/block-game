@@ -23,14 +23,14 @@ The repository hosts a **collection of mobile-friendly HTML5 block games** built
 - `vite.config.ts` — Uses `base: '/'` so `/assets/*` resolves cleanly on direct routes with or without trailing slashes (e.g. `/drones/`, `/ants/`).
 - `wrangler.jsonc` — Configures Cloudflare Workers Static Assets (`./dist`, `not_found_handling: "single-page-application"`) for direct SPA routes and includes an empty `previews: {}` block required by `npx wrangler preview`.
 - `src/shared/` — Reusable cross-game modules:
-  - `types.ts` — `BlockGameDefinition`, `ColorKey`, `PaletteEntry`, `PixelLevelDefinition`, `ParsedPixelGrid`.
+  - `types.ts` — `BlockGameDefinition` (including `levelCount`), `ColorKey`, `PaletteEntry`, `PixelLevelDefinition`, `ParsedPixelGrid`.
   - `palette.ts` — 7 accessibility-optimized colors, `drawColorGlyph`, compact belt tuple types (`CompactBeltCode`, `CompactBeltItem`, `COMPACT_TO_COLOR`), and `UI_FONT`.
   - `textures.ts` — Shared procedural textures (`block_<color>`, `particle_px`, `bolt`, `ring`).
-  - `levels.ts` — Shared 64×64 pixel-art level library (`SHARED_LEVELS`), `parsePixelGrid`, `computeExposedCells` (4-way outside flood fill), and `computeExposedCells8` (8-way open neighbors including diagonals).
+  - `levels.ts` — Game-agnostic grid utilities only (`parsePixelGrid` cached via `WeakMap<PixelLevelDefinition, ParsedPixelGrid>`, `computeExposedCells` 4-way flood fill, and `computeExposedCells8` 8-way open neighbors). **No shared level data lives here** — each game owns its own completely separate level definitions.
   - `audio.ts` — Zero-asset Web Audio synthesizer with throttling for rapid-fire clears.
   - `routing.ts` — Direct URL entrypoint resolution (`/<game-id>`), `document.title` syncing, and Hub navigation.
   - `storage.ts` — Per-game cleared-level persistence (`localStorage` under `block_games_progress_v1`).
-  - `ui.ts` — Blueprint backdrop, cached nearest-neighbor mini previews, icon buttons, and pill buttons.
+  - `ui.ts` — Blueprint backdrop, cached nearest-neighbor mini previews (namespaced by `texKeyPrefix`), icon buttons, and pill buttons.
 - `src/games/registry.ts` — Single source of truth (`BLOCK_GAMES`) for plugging in games.
 - `src/games/<game-id>/` — Self-contained game module:
   - **Namespace scene keys** (`<game-id>:menu`, `<game-id>:game`, `<game-id>:result`) and **texture keys** (`drones_*`, `ants_*`) so games never collide.
@@ -65,13 +65,16 @@ The repository hosts a **collection of mobile-friendly HTML5 block games** built
 ## Game-Specific Decisions
 
 ### Drones (`src/games/drones/`, `/drones`)
+- **Levels:** Self-contained `src/games/drones/levels.ts` (`DRONE_LEVELS`, 6 levels at `64×64`, completely separate from Ants).
 - **Grid:** `64×64` (rendered at integer `7px` cells = `448×448px`), 5 conveyor belts, 5 active dock slots.
 - **Drones:** Intended ammo range `10–15` charges (hard-coded in `levelBelts.ts`; *Sunny Duck* preserves a solvable unmerged tail down to `8` so completion stays guaranteed).
 - **Targeting rule:** `'bottom'` — only the **lowest remaining block in each column** is eligible to be shot (preferring lowest row first, tie-breaking by horizontal distance).
 - **Fire rate:** `68ms` interval with throttled SFX so 64×64 clears feel brisk and musical.
 
 ### Ants (`src/games/ants/`, `/ants`)
-- **Grid:** `32×32` (downsampled from `SHARED_LEVELS` via 2×2 majority vote, rendered at `11px` cells = `352×352px` inside a visible 1-cell outer marching track), 5 conveyor belts, 5 active colony pads, central **anthill** between the belts and grid.
+- **Levels:** Self-contained `src/games/ants/levels.ts` (`ANT_LEVELS`, **54 hard-coded levels** at native `32×32`, completely separate from Drones), stored uniformly as static `32×32` string grids in `RAW_ANT_LEVELS` (`.`, `C`, `A`, `G`, `T`, `B`, `P`, `K`) with zero runtime level generation — the original 6 levels (`heart`, `duck`, `rocket`, `crown`, `robot`, `island`) followed by 48 kid-friendly levels (plants/nature, fruits/treats, animals/critters, robots, clip art/weather/objects).
+  - `AntsMenuScene` paginates `ANT_LEVELS` in a 3×2 grid (9 pages of 6 levels with `<` / `>` controls).
+- **Grid:** `32×32` (rendered at `11px` cells = `352×352px` inside a visible 1-cell outer marching track), 5 conveyor belts, 5 active colony pads, central **anthill** between the belts and grid.
 - **Concurrency cap:** `maxActiveAnts: 20` simultaneous live ants globally and `maxActiveAntsPerSlot: 8` per active colony pad (marching + eating + returning combined), so 1 active pad spawns up to 8 ants, 2 pads up to 16, and 3+ pads up to 20. Keep these limits and the anthill unlabeled in the UI (no `ACTIVE ANTS` gauge, no `ANTHILL` text marker) so players discover them through play.
 - **Targeting rule:** `'exposed-8'` — only blocks with **at least one open neighbor among all 8 surrounding cells** (cardinals + diagonals, or board border) are eligible.
 - **Movement & eating:** Ants move **strictly in cardinal directions (N/S/E/W)** using edge-preferring weighted Dijkstra (`border=1`, `interior=5`) over a padded `34×34` grid, **never crossing an unconsumed block**. They stop on any open 8-neighbor cell (cardinal or diagonal), face the block to eat it, pick up a colored crumb, and return cardinally along the outer edges into the anthill tunnel to despawn.

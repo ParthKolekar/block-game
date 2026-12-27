@@ -1,7 +1,8 @@
-import { parsePixelGrid, SHARED_LEVELS } from '../../shared/levels';
+import { parsePixelGrid } from '../../shared/levels';
 import { COMPACT_TO_COLOR } from '../../shared/palette';
 import type { PixelLevelDefinition } from '../../shared/types';
 import { DRONE_LEVEL_BELTS } from './levelBelts';
+import { DRONE_LEVELS } from './levels';
 import type { DroneLevelInstance, DroneSpec } from './types';
 
 /**
@@ -11,9 +12,10 @@ import type { DroneLevelInstance, DroneSpec } from './types';
 export function buildDroneLevelInstance(
   levelIndex: number,
   beltCount: number,
-  levels: PixelLevelDefinition[] = SHARED_LEVELS,
+  levels: PixelLevelDefinition[] = DRONE_LEVELS,
 ): DroneLevelInstance {
-  const parsed = parsePixelGrid(levelIndex, levels);
+  const safeIdx = ((levelIndex % levels.length) + levels.length) % levels.length;
+  const parsed = parsePixelGrid(levels[safeIdx]);
   const rawBelts = DRONE_LEVEL_BELTS[parsed.definition.id];
   if (!rawBelts || rawBelts.length !== beltCount) {
     throw new Error(

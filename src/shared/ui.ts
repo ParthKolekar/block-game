@@ -36,10 +36,11 @@ export function addMiniPixelGridImage(
   targetHeight: number,
   centerX: number,
   centerY: number,
+  texKeyPrefix: string,
 ): Phaser.GameObjects.Image {
-  const texKey = `shared_preview_${level.id}`;
+  const texKey = `${texKeyPrefix}_preview_${level.id}`;
   if (!scene.textures.exists(texKey)) {
-    const parsed = parsePixelGrid(level.index, [level]);
+    const parsed = parsePixelGrid(level);
     const canvasTex = scene.textures.createCanvas(texKey, parsed.cols, parsed.rows);
     if (canvasTex) {
       const ctx = canvasTex.getContext();

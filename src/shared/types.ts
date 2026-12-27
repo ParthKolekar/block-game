@@ -17,7 +17,7 @@ export interface PixelLevelDefinition {
   id: string;
   index: number;
   name: string;
-  /** Fixed board width & height (64x64) */
+  /** Board width & height in cells (e.g., 64x64 for Drones, 32x32 for Ants) */
   width: number;
   height: number;
   /** Generates the 2D color grid for this level */
@@ -44,6 +44,7 @@ export interface BlockGameDefinition {
   tagline: string;
   accentColor: number;
   entrySceneKey: string;
+  levelCount: number;
   createScenes: () => Phaser.Scene[];
   registerTextures?: (scene: Phaser.Scene) => void;
   drawPreview?: (

@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import { sound } from '../../../shared/audio';
-import { SHARED_LEVELS } from '../../../shared/levels';
 import { COLOR_KEYS, UI_FONT } from '../../../shared/palette';
 import { loadClearedLevels } from '../../../shared/storage';
 import {
@@ -10,6 +9,7 @@ import {
   drawBlueprintBackground,
 } from '../../../shared/ui';
 import { navigateToHub } from '../../../shared/routing';
+import { DRONE_LEVELS } from '../levels';
 import { DEFAULT_MODE_ID } from '../modes';
 import { DroneSprite } from '../objects/DroneSprite';
 import { DRONES_TEX } from '../textures';
@@ -118,7 +118,7 @@ export class DronesMenuScene extends Phaser.Scene {
       });
     };
 
-    SHARED_LEVELS.forEach((level, idx) => {
+    DRONE_LEVELS.forEach((level, idx) => {
       const col = idx % 3;
       const row = Math.floor(idx / 3);
       const cx = startX + col * (cardW + gapX);
@@ -129,7 +129,7 @@ export class DronesMenuScene extends Phaser.Scene {
       card.add(bg);
       cardBorders.push(bg);
 
-      const preview = addMiniPixelGridImage(this, level, 74, 74, 0, -18);
+      const preview = addMiniPixelGridImage(this, level, 74, 74, 0, -18, DRONES_GAME_ID);
       card.add(preview);
 
       card.add(
