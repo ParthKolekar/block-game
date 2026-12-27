@@ -65,7 +65,7 @@ The repository hosts a **collection of mobile-friendly HTML5 block games** built
 ## Game-Specific Decisions
 
 ### Drones (`src/games/drones/`, `/drones`)
-- **Levels:** Self-contained `src/games/drones/levels.ts` (`DRONE_LEVELS`, 6 levels at `64×64`, completely separate from Ants).
+- **Levels:** Self-contained `src/games/drones/levels.ts` (`DRONE_LEVELS`, **6 hard-coded levels** at native `64×64`, completely separate from Ants), stored as static `64×64` string grids in `RAW_DRONE_LEVELS` (`.`, `C`, `A`, `G`, `T`, `B`, `P`, `K`) with zero runtime level generation.
 - **Grid:** `64×64` (rendered at integer `7px` cells = `448×448px`), 5 conveyor belts, 5 active dock slots.
 - **Drones:** Intended ammo range `10–15` charges (hard-coded in `levelBelts.ts`; *Sunny Duck* preserves a solvable unmerged tail down to `8` so completion stays guaranteed).
 - **Targeting rule:** `'bottom'` — only the **lowest remaining block in each column** is eligible to be shot (preferring lowest row first, tie-breaking by horizontal distance).

@@ -11,8 +11,8 @@ import {
 import { markLevelCleared } from '../../../shared/storage';
 import type { ColorKey } from '../../../shared/types';
 import { createIconButton, drawBlueprintBackground } from '../../../shared/ui';
-import { ANT_GRID_SIZE, buildAntLevelInstance } from '../generator';
-import { ANT_LEVELS } from '../levels';
+import { buildAntLevelInstance } from '../generator';
+import { ANT_GRID_SIZE, ANT_LEVELS } from '../levels';
 import { DEFAULT_ANT_MODE_ID, getAntMode } from '../modes';
 import { ColonyBlockSprite } from '../objects/ColonyBlockSprite';
 import { findEdgeCardinalPath, findReturnToBorderPath, type GridPoint } from '../pathfinding';
