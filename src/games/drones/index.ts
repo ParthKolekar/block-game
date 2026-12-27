@@ -1,6 +1,6 @@
-import { SHARED_LEVELS } from '../../shared/levels';
 import type { BlockGameDefinition, ColorKey } from '../../shared/types';
 import { addMiniPixelGridImage } from '../../shared/ui';
+import { DRONE_LEVELS } from './levels';
 import { DroneSprite } from './objects/DroneSprite';
 import { DronesGameScene } from './scenes/GameScene';
 import {
@@ -17,6 +17,7 @@ export const dronesGame: BlockGameDefinition = {
   tagline: 'Deploy drones from 5 conveyor belts into 5 slots to destroy every pixel block.',
   accentColor: 0x00cccb,
   entrySceneKey: DRONES_SCENES.menu,
+  levelCount: DRONE_LEVELS.length,
   createScenes: () => [
     new DronesMenuScene(),
     new DronesGameScene(),
@@ -24,7 +25,7 @@ export const dronesGame: BlockGameDefinition = {
   ],
   registerTextures: registerDronesTextures,
   drawPreview: (scene, container) => {
-    const previewImg = addMiniPixelGridImage(scene, SHARED_LEVELS[0], 96, 96, 0, -24);
+    const previewImg = addMiniPixelGridImage(scene, DRONE_LEVELS[0], 96, 96, 0, -24, DRONES_GAME_ID);
     container.add(previewImg);
 
     const colors: ColorKey[] = ['coral', 'amber', 'teal', 'purple'];

@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { sound } from '../../../shared/audio';
-import { SHARED_LEVELS } from '../../../shared/levels';
 import { UI_FONT } from '../../../shared/palette';
 import { createPillButton } from '../../../shared/ui';
+import { ANT_LEVELS } from '../levels';
 import type { AntResultSceneData } from '../types';
 import { ANTS_SCENES } from './MenuScene';
 
@@ -13,8 +13,8 @@ export class AntsResultScene extends Phaser.Scene {
 
   create(data: AntResultSceneData): void {
     const { width, height } = this.scale;
-    const level = SHARED_LEVELS[data.levelIndex] ?? SHARED_LEVELS[0];
-    const hasNext = data.levelIndex + 1 < SHARED_LEVELS.length;
+    const level = ANT_LEVELS[data.levelIndex] ?? ANT_LEVELS[0];
+    const hasNext = data.levelIndex + 1 < ANT_LEVELS.length;
 
     const backdrop = this.add.rectangle(width / 2, height / 2, width, height, 0x070b14, 0.72);
     backdrop.setInteractive();

@@ -3,7 +3,6 @@ import { BLOCK_GAMES } from '../games/registry';
 import { sound } from '../shared/audio';
 import { COLOR_KEYS, PALETTE, UI_FONT } from '../shared/palette';
 import { getClearedLevelCount } from '../shared/storage';
-import { SHARED_LEVELS } from '../shared/levels';
 import { createPillButton, drawBlueprintBackground } from '../shared/ui';
 import { syncDocumentTitle, updateRoute } from '../shared/routing';
 
@@ -147,7 +146,7 @@ export class HubScene extends Phaser.Scene {
 
     // Progress summary (levels cleared)
     const cleared = getClearedLevelCount(game.id);
-    const totalLevels = SHARED_LEVELS.length;
+    const totalLevels = game.levelCount;
     const meta =
       cleared > 0 ? `${cleared} / ${totalLevels} levels cleared` : `${totalLevels} levels ready`;
     card.add(
@@ -226,7 +225,7 @@ export class HubScene extends Phaser.Scene {
     const cleared = getClearedLevelCount(game.id);
     card.add(
       this.add
-        .text(0, 98, cleared > 0 ? `${cleared}/${SHARED_LEVELS.length} cleared` : 'Tap to play', {
+        .text(0, 98, cleared > 0 ? `${cleared}/${game.levelCount} cleared` : 'Tap to play', {
           fontFamily: UI_FONT,
           fontSize: '13px',
           fontStyle: 'bold',

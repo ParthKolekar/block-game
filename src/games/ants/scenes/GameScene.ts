@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { sound } from '../../../shared/audio';
-import { computeExposedCells, computeExposedCells8, SHARED_LEVELS } from '../../../shared/levels';
+import { computeExposedCells, computeExposedCells8 } from '../../../shared/levels';
 import {
   COLOR_KEYS,
   createEmptyColorCounts,
@@ -11,7 +11,8 @@ import {
 import { markLevelCleared } from '../../../shared/storage';
 import type { ColorKey } from '../../../shared/types';
 import { createIconButton, drawBlueprintBackground } from '../../../shared/ui';
-import { ANT_GRID_SIZE, buildAntLevelInstance } from '../generator';
+import { buildAntLevelInstance } from '../generator';
+import { ANT_GRID_SIZE, ANT_LEVELS } from '../levels';
 import { DEFAULT_ANT_MODE_ID, getAntMode } from '../modes';
 import { ColonyBlockSprite } from '../objects/ColonyBlockSprite';
 import { findEdgeCardinalPath, findReturnToBorderPath, type GridPoint } from '../pathfinding';
@@ -160,7 +161,7 @@ export class AntsGameScene extends Phaser.Scene {
   }
 
   init(data: AntGameSceneData): void {
-    this.levelIndex = Math.max(0, Math.min(SHARED_LEVELS.length - 1, data?.levelIndex ?? 0));
+    this.levelIndex = Math.max(0, Math.min(ANT_LEVELS.length - 1, data?.levelIndex ?? 0));
     this.modeId = data?.modeId ?? DEFAULT_ANT_MODE_ID;
     this.mode = getAntMode(this.modeId);
   }

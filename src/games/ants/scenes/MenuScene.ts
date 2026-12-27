@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import { sound } from '../../../shared/audio';
-import { SHARED_LEVELS } from '../../../shared/levels';
 import { COLOR_KEYS, UI_FONT } from '../../../shared/palette';
 import { loadClearedLevels } from '../../../shared/storage';
 import {
@@ -10,6 +9,7 @@ import {
   drawBlueprintBackground,
 } from '../../../shared/ui';
 import { navigateToHub } from '../../../shared/routing';
+import { ANT_LEVELS } from '../levels';
 import { DEFAULT_ANT_MODE_ID } from '../modes';
 import { ANTS_TEX } from '../textures';
 
@@ -21,8 +21,11 @@ export const ANTS_SCENES = {
   result: 'ants:result',
 } as const;
 
+const LEVELS_PER_PAGE = 6;
+
 export class AntsMenuScene extends Phaser.Scene {
   private selectedLevel = 0;
+  private currentPage = 0;
   private ants: { sprite: Phaser.GameObjects.Image; phase: number; speed: number }[] = [];
   private beltTiles: Phaser.GameObjects.TileSprite[] = [];
 
@@ -34,6 +37,7 @@ export class AntsMenuScene extends Phaser.Scene {
     const { width, height } = this.scale;
     this.ants = [];
     this.beltTiles = [];
+    this.currentPage = Math.floor(this.selectedLevel / LEVELS_PER_PAGE);
 
     drawBlueprintBackground(this, width, height);
 
@@ -72,7 +76,7 @@ export class AntsMenuScene extends Phaser.Scene {
 
     const clearedLevels = loadClearedLevels(ANTS_GAME_ID);
     this.add
-      .text(width / 2, 376, 'SELECT LEVEL', {
+      .text(width / 2, 370, 'SELECT LEVEL', {
         fontFamily: UI_FONT,
         fontSize: '13px',
         fontStyle: 'bold',
@@ -87,80 +91,148 @@ export class AntsMenuScene extends Phaser.Scene {
     const gapY = 16;
     const startX = width / 2 - cardW - gapX;
     const startY = 468;
-    const cardBorders: Phaser.GameObjects.Graphics[] = [];
+    const totalPages = Math.ceil(ANT_LEVELS.length / LEVELS_PER_PAGE);
+
+    const pageContainer = this.add.container(0, 0);
+    let cardEntries: { idx: number; bg: Phaser.GameObjects.Graphics }[] = [];
 
     const refreshSelection = () => {
-      cardBorders.forEach((bg, idx) => {
-        const isSelected = idx === this.selectedLevel;
-        bg.clear();
-        bg.fillStyle(isSelected ? 0x2a1f18 : 0x162033, 0.96);
-        bg.fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 16);
-        bg.lineStyle(isSelected ? 3 : 1.5, isSelected ? 0xf46c46 : 0x334155, isSelected ? 1 : 0.7);
-        bg.strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 16);
-      });
+      for (const entry of cardEntries) {
+        const isSelected = entry.idx === this.selectedLevel;
+        entry.bg.clear();
+        entry.bg.fillStyle(isSelected ? 0x2a1f18 : 0x162033, 0.96);
+        entry.bg.fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 16);
+        entry.bg.lineStyle(
+          isSelected ? 3 : 1.5,
+          isSelected ? 0xf46c46 : 0x334155,
+          isSelected ? 1 : 0.7,
+        );
+        entry.bg.strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 16);
+      }
     };
 
-    SHARED_LEVELS.forEach((level, idx) => {
-      const col = idx % 3;
-      const row = Math.floor(idx / 3);
-      const cx = startX + col * (cardW + gapX);
-      const cy = startY + row * (cardH + gapY);
+    const pageLabel = this.add
+      .text(width / 2, 748, '', {
+        fontFamily: UI_FONT,
+        fontSize: '14px',
+        fontStyle: 'bold',
+        color: '#cbd5e1',
+      })
+      .setOrigin(0.5);
 
-      const card = this.add.container(cx, cy);
+    const renderPage = () => {
+      pageContainer.removeAll(true);
+      cardEntries = [];
+
+      const pageStart = this.currentPage * LEVELS_PER_PAGE;
+      const slice = ANT_LEVELS.slice(pageStart, pageStart + LEVELS_PER_PAGE);
+      pageLabel.setText(`${this.currentPage + 1} / ${totalPages}`);
+
+      slice.forEach((level, slotIdx) => {
+        const idx = pageStart + slotIdx;
+        const col = slotIdx % 3;
+        const row = Math.floor(slotIdx / 3);
+        const cx = startX + col * (cardW + gapX);
+        const cy = startY + row * (cardH + gapY);
+
+        const card = this.add.container(cx, cy);
+        const bg = this.add.graphics();
+        card.add(bg);
+        cardEntries.push({ idx, bg });
+
+        const preview = addMiniPixelGridImage(this, level, 74, 74, 0, -18, ANTS_GAME_ID);
+        card.add(preview);
+
+        card.add(
+          this.add
+            .text(0, 34, `${idx + 1}. ${level.name}`, {
+              fontFamily: UI_FONT,
+              fontSize: '13px',
+              fontStyle: 'bold',
+              color: '#f1f5f9',
+            })
+            .setOrigin(0.5),
+        );
+
+        if (clearedLevels.has(level.id)) {
+          card.add(
+            this.add
+              .text(0, 56, 'Cleared', {
+                fontFamily: UI_FONT,
+                fontSize: '12px',
+                fontStyle: 'bold',
+                color: '#00cccb',
+              })
+              .setOrigin(0.5),
+          );
+        }
+
+        const zone = this.add.zone(0, 0, cardW, cardH).setInteractive({ useHandCursor: true });
+        card.add(zone);
+        zone.on('pointerdown', () => {
+          sound.unlock();
+          sound.playTap();
+          this.selectedLevel = idx;
+          refreshSelection();
+          this.tweens.add({
+            targets: card,
+            scale: { from: 0.94, to: 1 },
+            duration: 140,
+            ease: 'Back.easeOut',
+          });
+        });
+
+        pageContainer.add(card);
+      });
+
+      refreshSelection();
+    };
+
+    const makePageBtn = (x: number, symbol: string, delta: number) => {
+      const btn = this.add.container(x, 748);
       const bg = this.add.graphics();
-      card.add(bg);
-      cardBorders.push(bg);
-
-      const preview = addMiniPixelGridImage(this, level, 74, 74, 0, -18);
-      card.add(preview);
-
-      card.add(
+      bg.fillStyle(0x1e293b, 0.95);
+      bg.fillRoundedRect(-26, -18, 52, 36, 10);
+      bg.lineStyle(1.5, 0x475569, 0.8);
+      bg.strokeRoundedRect(-26, -18, 52, 36, 10);
+      btn.add(bg);
+      btn.add(
         this.add
-          .text(0, 34, `${idx + 1}. ${level.name}`, {
+          .text(0, -1, symbol, {
             fontFamily: UI_FONT,
-            fontSize: '13px',
+            fontSize: '20px',
             fontStyle: 'bold',
             color: '#f1f5f9',
           })
           .setOrigin(0.5),
       );
-
-      const isCleared = clearedLevels.has(level.id);
-      if (isCleared) {
-        card.add(
-          this.add
-            .text(0, 56, 'Cleared', {
-              fontFamily: UI_FONT,
-              fontSize: '12px',
-              fontStyle: 'bold',
-              color: '#00cccb',
-            })
-            .setOrigin(0.5),
-        );
-      }
-
-      const zone = this.add.zone(0, 0, cardW, cardH).setInteractive({ useHandCursor: true });
-      card.add(zone);
+      const zone = this.add.zone(0, 0, 56, 40).setInteractive({ useHandCursor: true });
+      btn.add(zone);
       zone.on('pointerdown', () => {
         sound.unlock();
         sound.playTap();
-        this.selectedLevel = idx;
-        refreshSelection();
+        this.currentPage = (this.currentPage + delta + totalPages) % totalPages;
+        renderPage();
         this.tweens.add({
-          targets: card,
-          scale: { from: 0.94, to: 1 },
-          duration: 140,
+          targets: btn,
+          scale: { from: 0.9, to: 1 },
+          duration: 110,
           ease: 'Back.easeOut',
         });
       });
-    });
+    };
 
-    refreshSelection();
+    if (totalPages > 1) {
+      makePageBtn(width / 2 - 74, '<', -1);
+      makePageBtn(width / 2 + 74, '>', 1);
+    }
+
+    renderPage();
 
     const playBtn = createPillButton(
       this,
       width / 2,
-      796,
+      826,
       292,
       66,
       'PLAY LEVEL',
