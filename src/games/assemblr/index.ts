@@ -11,7 +11,6 @@ export const assemblrGame: BlockGameDefinition = {
   accentColor: 0xffb423,
   entrySceneKey: ASSEMBLR_SCENES.game,
   levelCount: TOTAL_CUSTOMERS,
-  endless: true,
   createScenes: () => [new AssemblrGameScene(), new AssemblrResultScene()],
   registerTextures: registerAssemblrTextures,
   drawPreview: (scene, container) => {
