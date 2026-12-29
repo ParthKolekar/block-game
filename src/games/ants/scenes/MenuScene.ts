@@ -18,7 +18,6 @@ export const ANTS_GAME_ID = 'ants';
 export const ANTS_SCENES = {
   menu: 'ants:menu',
   game: 'ants:game',
-  result: 'ants:result',
 } as const;
 
 const LEVELS_PER_PAGE = 6;

@@ -34,7 +34,8 @@ src/
 ├── main.ts                       # Boots Phaser 4 and auto-registers all game scenes
 ├── hub/
 │   ├── BootScene.ts              # Generates shared + game-specific procedural textures
-│   └── HubScene.ts               # Multi-game launcher (expands automatically to a grid)
+│   ├── HubScene.ts               # Multi-game launcher (expands automatically to a grid)
+│   └── ResultScene.ts            # Shared end-of-game result card (`ResultScene`)
 ├── shared/
 │   ├── types.ts                  # BlockGameDefinition contract & shared grid types
 │   ├── palette.ts                # Fixed 5-color palette, glyph helper & UI font stack
@@ -56,8 +57,7 @@ src/
     │   ├── objects/DroneSprite.ts
     │   └── scenes/
     │       ├── MenuScene.ts      # `drones:menu` (with home button back to Hub)
-    │       ├── GameScene.ts      # `drones:game`
-    │       └── ResultScene.ts    # `drones:result`
+    │       └── GameScene.ts      # `drones:game` (launches shared `ResultScene`)
     └── ants/                     # Game 2: Ants (fully self-contained, `/ants`)
 ```
 

@@ -19,7 +19,6 @@ export const DRONES_GAME_ID = 'drones';
 export const DRONES_SCENES = {
   menu: 'drones:menu',
   game: 'drones:game',
-  result: 'drones:result',
 } as const;
 
 export class DronesMenuScene extends Phaser.Scene {

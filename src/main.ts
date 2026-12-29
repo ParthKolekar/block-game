@@ -2,11 +2,13 @@ import Phaser from 'phaser';
 import { BLOCK_GAMES } from './games/registry';
 import { BootScene } from './hub/BootScene';
 import { HubScene } from './hub/HubScene';
+import { ResultScene } from './hub/ResultScene';
 import { resolveGameByPath, syncDocumentTitle } from './shared/routing';
 
 const scenes: Phaser.Scene[] = [
   new BootScene(),
   new HubScene(),
+  new ResultScene(),
   ...BLOCK_GAMES.flatMap((game) => game.createScenes()),
 ];
 

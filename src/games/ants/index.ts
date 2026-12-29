@@ -7,7 +7,6 @@ import {
   ANTS_SCENES,
   AntsMenuScene,
 } from './scenes/MenuScene';
-import { AntsResultScene } from './scenes/ResultScene';
 import { ANTS_TEX, registerAntsTextures } from './textures';
 
 export const antsGame: BlockGameDefinition = {
@@ -20,7 +19,6 @@ export const antsGame: BlockGameDefinition = {
   createScenes: () => [
     new AntsMenuScene(),
     new AntsGameScene(),
-    new AntsResultScene(),
   ],
   registerTextures: registerAntsTextures,
   drawPreview: (scene, container) => {

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { RESULT_SCENE_KEY, type ResultAction, type ResultSceneData } from '../../../hub/ResultScene';
 import { sound } from '../../../shared/audio';
 import { computeExposedCells, computeExposedCells8 } from '../../../shared/levels';
 import {
@@ -21,7 +22,6 @@ import type {
   AntGameSceneData,
   AntLevelInstance,
   AntModeConfig,
-  AntResultSceneData,
 } from '../types';
 import { ANTS_GAME_ID, ANTS_SCENES } from './MenuScene';
 
@@ -1269,18 +1269,8 @@ export class AntsGameScene extends Phaser.Scene {
 
     markLevelCleared(ANTS_GAME_ID, this.level.definition.id);
 
-    const payload: AntResultSceneData = {
-      victory: true,
-      levelIndex: this.levelIndex,
-      modeId: this.modeId,
-      blocksEaten: this.blocksEaten,
-      totalBlocks: this.level.totalBlocks,
-      coloniesDeployed: this.coloniesDeployed,
-      elapsedMs: this.time.now - this.startTimeMs,
-    };
-
     this.time.delayedCall(620, () => {
-      this.scene.launch(ANTS_SCENES.result, payload);
+      this.scene.launch(RESULT_SCENE_KEY, this.buildResultData(true));
     });
   }
 
@@ -1289,19 +1279,84 @@ export class AntsGameScene extends Phaser.Scene {
     sound.playJam();
     this.refreshSlotVisuals();
 
-    const payload: AntResultSceneData = {
-      victory: false,
-      levelIndex: this.levelIndex,
-      modeId: this.modeId,
-      blocksEaten: this.blocksEaten,
-      totalBlocks: this.level.totalBlocks,
-      coloniesDeployed: this.coloniesDeployed,
-      elapsedMs: this.time.now - this.startTimeMs,
+    this.time.delayedCall(450, () => {
+      this.scene.launch(RESULT_SCENE_KEY, this.buildResultData(false));
+    });
+  }
+
+  private buildResultData(victory: boolean): ResultSceneData {
+    const level = ANT_LEVELS[this.levelIndex] ?? ANT_LEVELS[0];
+    const hasNext = this.levelIndex + 1 < ANT_LEVELS.length;
+    const seconds = Math.max(1, Math.round((this.time.now - this.startTimeMs) / 1000));
+
+    const startLevel = (scene: Phaser.Scene, levelIndex: number) => {
+      scene.scene.stop(RESULT_SCENE_KEY);
+      scene.scene.start(ANTS_SCENES.game, {
+        levelIndex,
+        modeId: this.modeId,
+      });
+    };
+    const returnToMenu = (scene: Phaser.Scene) => {
+      scene.scene.stop(RESULT_SCENE_KEY);
+      scene.scene.stop(ANTS_SCENES.game);
+      scene.scene.start(ANTS_SCENES.menu);
     };
 
-    this.time.delayedCall(450, () => {
-      this.scene.launch(ANTS_SCENES.result, payload);
-    });
+    const actions: ResultAction[] =
+      victory && hasNext
+        ? [
+            {
+              label: 'NEXT LEVEL',
+              topColor: 0xf46c46,
+              bottomColor: 0xb84323,
+              textColor: '#ffffff',
+              onClick: (scene) => startLevel(scene, this.levelIndex + 1),
+            },
+            {
+              label: 'REPLAY LEVEL',
+              topColor: 0x5b69d4,
+              bottomColor: 0x38439c,
+              textColor: '#ffffff',
+              onClick: (scene) => startLevel(scene, this.levelIndex),
+            },
+            {
+              label: 'MENU',
+              topColor: 0x334155,
+              bottomColor: 0x1e293b,
+              textColor: '#e2e8f0',
+              onClick: returnToMenu,
+            },
+          ]
+        : [
+            {
+              label: 'RETRY LEVEL',
+              topColor: 0xf46c46,
+              bottomColor: 0xb84323,
+              textColor: '#ffffff',
+              onClick: (scene) => startLevel(scene, this.levelIndex),
+            },
+            {
+              label: 'MENU',
+              topColor: 0x334155,
+              bottomColor: 0x1e293b,
+              textColor: '#e2e8f0',
+              onClick: returnToMenu,
+            },
+          ];
+
+    return {
+      mode: 'overlay',
+      title: victory ? 'COLONY FEASTED!' : 'COLONY JAMMED',
+      titleColor: victory ? '#ffb423' : '#f46c46',
+      borderColor: victory ? 0xf46c46 : 0xe52d6d,
+      subtitle: `Level ${this.levelIndex + 1} · ${level.name}`,
+      stats: [
+        { label: 'EATEN', value: `${this.blocksEaten}/${this.level.totalBlocks}` },
+        { label: 'COLONIES', value: String(this.coloniesDeployed) },
+        { label: 'TIME', value: `${seconds}s` },
+      ],
+      actions,
+    };
   }
 
   private hasAnyValidBeltTarget(): boolean {

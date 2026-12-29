@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
+import { RESULT_SCENE_KEY, type ResultSceneData } from '../../../hub/ResultScene';
 import { sound } from '../../../shared/audio';
+import { navigateToHub } from '../../../shared/routing';
 import { drawBlueprintBackground } from '../../../shared/ui';
 import {
   JAM_GRACE_MS,
@@ -22,7 +24,8 @@ import {
   getCentralBeltSpeed,
   TOTAL_CUSTOMERS,
 } from '../parts';
-import type { AssemblrResultData, RobotOrder, RobotSide } from '../types';
+import { ASSEMBLR_TEX } from '../textures';
+import type { RobotOrder, RobotSide } from '../types';
 
 interface RobotSlot {
   robot: RobotCustomer;
@@ -174,16 +177,50 @@ export class AssemblrGameScene extends Phaser.Scene {
       this.cameras.main.shake(260, 0.008);
     }
 
-    const result: AssemblrResultData = {
-      won,
-      customersServed: this.customersServed,
-      totalCustomers: TOTAL_CUSTOMERS,
-      partsDelivered: this.partsDelivered,
-      elapsedSeconds: this.elapsedMs / 1000,
+    const elapsedSeconds = this.elapsedMs / 1000;
+    const mins = Math.floor(elapsedSeconds / 60);
+    const secs = Math.floor(elapsedSeconds % 60);
+    const timeStr = `${mins}:${secs.toString().padStart(2, '0')}`;
+
+    const result: ResultSceneData = {
+      mode: 'screen',
+      title: won ? 'COMPLETE' : 'BELT JAMMED',
+      titleColor: won ? '#4ade80' : '#f8fafc',
+      borderColor: won ? 0x4ade80 : 0xf46c46,
+      iconTexture: ASSEMBLR_TEX.machine(
+        won ? 19 : Math.max(0, Math.min(19, this.customersServed)),
+      ),
+      iconSize: 76,
+      stats: [
+        { label: 'MACHINES', value: `${this.customersServed} / ${TOTAL_CUSTOMERS}` },
+        { label: 'PARTS', value: `${this.partsDelivered}` },
+        { label: 'TIME', value: timeStr },
+      ],
+      actions: [
+        {
+          label: 'PLAY AGAIN',
+          topColor: 0x22c55e,
+          bottomColor: 0x16a34a,
+          textColor: '#052e16',
+          soundEffect: 'dock',
+          onClick: (scene) => {
+            scene.scene.start(ASSEMBLR_SCENES.game);
+          },
+        },
+      ],
+      footerAction: {
+        label: 'HUB',
+        topColor: 0x334155,
+        bottomColor: 0x1e293b,
+        textColor: '#e2e8f0',
+        onClick: (scene) => {
+          navigateToHub(scene);
+        },
+      },
     };
 
     this.time.delayedCall(won ? 680 : 520, () => {
-      this.scene.start(ASSEMBLR_SCENES.result, result);
+      this.scene.start(RESULT_SCENE_KEY, result);
     });
   }
 

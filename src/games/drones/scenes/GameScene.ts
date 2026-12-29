@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { RESULT_SCENE_KEY, type ResultAction, type ResultSceneData } from '../../../hub/ResultScene';
 import { sound } from '../../../shared/audio';
 import { computeExposedCells } from '../../../shared/levels';
 import {
@@ -19,7 +20,6 @@ import { DRONES_TEX } from '../textures';
 import type {
   DroneGameSceneData,
   DroneLevelInstance,
-  DroneResultSceneData,
   GameModeConfig,
 } from '../types';
 import { DRONES_GAME_ID, DRONES_SCENES } from './MenuScene';
@@ -1167,21 +1167,10 @@ export class DronesGameScene extends Phaser.Scene {
       });
     });
 
-    const elapsedMs = this.time.now - this.startTimeMs;
     markLevelCleared(DRONES_GAME_ID, this.level.definition.id);
 
-    const payload: DroneResultSceneData = {
-      victory: true,
-      levelIndex: this.levelIndex,
-      modeId: this.modeId,
-      blocksCleared: this.blocksCleared,
-      totalBlocks: this.level.totalBlocks,
-      dronesDeployed: this.dronesDeployed,
-      elapsedMs,
-    };
-
     this.time.delayedCall(580, () => {
-      this.scene.launch(DRONES_SCENES.result, payload);
+      this.scene.launch(RESULT_SCENE_KEY, this.buildResultData(true));
     });
   }
 
@@ -1190,19 +1179,84 @@ export class DronesGameScene extends Phaser.Scene {
     sound.playJam();
     this.refreshSlotVisuals();
 
-    const payload: DroneResultSceneData = {
-      victory: false,
-      levelIndex: this.levelIndex,
-      modeId: this.modeId,
-      blocksCleared: this.blocksCleared,
-      totalBlocks: this.level.totalBlocks,
-      dronesDeployed: this.dronesDeployed,
-      elapsedMs: this.time.now - this.startTimeMs,
+    this.time.delayedCall(450, () => {
+      this.scene.launch(RESULT_SCENE_KEY, this.buildResultData(false));
+    });
+  }
+
+  private buildResultData(victory: boolean): ResultSceneData {
+    const level = DRONE_LEVELS[this.levelIndex] ?? DRONE_LEVELS[0];
+    const hasNext = this.levelIndex + 1 < DRONE_LEVELS.length;
+    const seconds = Math.max(1, Math.round((this.time.now - this.startTimeMs) / 1000));
+
+    const startLevel = (scene: Phaser.Scene, levelIndex: number) => {
+      scene.scene.stop(RESULT_SCENE_KEY);
+      scene.scene.start(DRONES_SCENES.game, {
+        levelIndex,
+        modeId: this.modeId,
+      });
+    };
+    const returnToMenu = (scene: Phaser.Scene) => {
+      scene.scene.stop(RESULT_SCENE_KEY);
+      scene.scene.stop(DRONES_SCENES.game);
+      scene.scene.start(DRONES_SCENES.menu);
     };
 
-    this.time.delayedCall(450, () => {
-      this.scene.launch(DRONES_SCENES.result, payload);
-    });
+    const actions: ResultAction[] =
+      victory && hasNext
+        ? [
+            {
+              label: 'NEXT LEVEL',
+              topColor: 0x22c55e,
+              bottomColor: 0x15803d,
+              textColor: '#052e16',
+              onClick: (scene) => startLevel(scene, this.levelIndex + 1),
+            },
+            {
+              label: 'REPLAY LEVEL',
+              topColor: 0x3b82f6,
+              bottomColor: 0x1d4ed8,
+              textColor: '#ffffff',
+              onClick: (scene) => startLevel(scene, this.levelIndex),
+            },
+            {
+              label: 'MENU',
+              topColor: 0x334155,
+              bottomColor: 0x1e293b,
+              textColor: '#e2e8f0',
+              onClick: returnToMenu,
+            },
+          ]
+        : [
+            {
+              label: 'RETRY LEVEL',
+              topColor: 0x3b82f6,
+              bottomColor: 0x1d4ed8,
+              textColor: '#ffffff',
+              onClick: (scene) => startLevel(scene, this.levelIndex),
+            },
+            {
+              label: 'MENU',
+              topColor: 0x334155,
+              bottomColor: 0x1e293b,
+              textColor: '#e2e8f0',
+              onClick: returnToMenu,
+            },
+          ];
+
+    return {
+      mode: 'overlay',
+      title: victory ? 'IMAGE CLEARED!' : 'SLOTS JAMMED',
+      titleColor: victory ? '#4ade80' : '#f87171',
+      borderColor: victory ? 0x22c55e : 0xef4444,
+      subtitle: `Level ${this.levelIndex + 1} · ${level.name}`,
+      stats: [
+        { label: 'BLOCKS', value: `${this.blocksCleared}/${this.level.totalBlocks}` },
+        { label: 'DRONES', value: String(this.dronesDeployed) },
+        { label: 'TIME', value: `${seconds}s` },
+      ],
+      actions,
+    };
   }
 
   private hasAnyValidBeltTarget(): boolean {

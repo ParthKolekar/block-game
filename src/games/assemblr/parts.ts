@@ -11,7 +11,6 @@ export const ASSEMBLR_GAME_ID = 'assemblr';
 
 export const ASSEMBLR_SCENES = {
   game: 'assemblr:game',
-  result: 'assemblr:result',
 } as const;
 
 export const PART_DEFS: readonly PartDefinition[] = [
