@@ -1298,7 +1298,6 @@ export class AntsGameScene extends Phaser.Scene {
     };
 
     return {
-      mode: 'overlay',
       victory,
       title: victory ? 'COLONY FEASTED!' : 'COLONY JAMMED',
       subtitle: `Level ${this.levelIndex + 1} · ${level.name}`,

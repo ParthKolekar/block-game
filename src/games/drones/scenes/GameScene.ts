@@ -1198,7 +1198,6 @@ export class DronesGameScene extends Phaser.Scene {
     };
 
     return {
-      mode: 'overlay',
       victory,
       title: victory ? 'IMAGE CLEARED!' : 'SLOTS JAMMED',
       subtitle: `Level ${this.levelIndex + 1} · ${level.name}`,

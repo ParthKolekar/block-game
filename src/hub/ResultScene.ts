@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { sound } from '../shared/audio';
 import { UI_FONT } from '../shared/palette';
-import { createPillButton, drawBlueprintBackground } from '../shared/ui';
+import { createPillButton } from '../shared/ui';
 
 export const RESULT_SCENE_KEY = 'ResultScene';
 
@@ -11,8 +11,6 @@ export interface ResultStat {
 }
 
 export interface ResultSceneData {
-  /** 'overlay' dims the active game scene beneath; 'screen' draws the blueprint background. */
-  mode?: 'overlay' | 'screen';
   victory: boolean;
   title: string;
   subtitle?: string;
@@ -83,15 +81,10 @@ export class ResultScene extends Phaser.Scene {
 
   create(data: ResultSceneData): void {
     const { width, height } = this.scale;
-    const mode = data.mode ?? 'overlay';
     const theme = data.victory ? VICTORY_THEME : DEFEAT_THEME;
 
-    if (mode === 'screen') {
-      drawBlueprintBackground(this, width, height);
-    } else {
-      const backdrop = this.add.rectangle(width / 2, height / 2, width, height, 0x070b14, 0.72);
-      backdrop.setInteractive();
-    }
+    const backdrop = this.add.rectangle(width / 2, height / 2, width, height, 0x070b14, 0.72);
+    backdrop.setInteractive();
 
     const buttons: Array<{ label: string; style: ButtonStyle; onClick: (scene: Phaser.Scene) => void }> = [];
     if (data.onNext) {

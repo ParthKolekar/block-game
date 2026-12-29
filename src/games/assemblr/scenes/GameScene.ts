@@ -183,7 +183,6 @@ export class AssemblrGameScene extends Phaser.Scene {
     const timeStr = `${mins}:${secs.toString().padStart(2, '0')}`;
 
     const result: ResultSceneData = {
-      mode: 'screen',
       victory: won,
       title: won ? 'COMPLETE' : 'BELT JAMMED',
       iconTexture: ASSEMBLR_TEX.machine(
@@ -197,16 +196,19 @@ export class AssemblrGameScene extends Phaser.Scene {
       ],
       replayLabel: 'PLAY AGAIN',
       onReplay: (scene) => {
+        scene.scene.stop(RESULT_SCENE_KEY);
         scene.scene.start(ASSEMBLR_SCENES.game);
       },
       exitLabel: 'HUB',
       onExit: (scene) => {
+        scene.scene.stop(RESULT_SCENE_KEY);
+        scene.scene.stop(ASSEMBLR_SCENES.game);
         navigateToHub(scene);
       },
     };
 
     this.time.delayedCall(won ? 680 : 520, () => {
-      this.scene.start(RESULT_SCENE_KEY, result);
+      this.scene.launch(RESULT_SCENE_KEY, result);
     });
   }
 
