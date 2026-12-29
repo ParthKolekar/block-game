@@ -5,12 +5,11 @@ import { navigateToHub } from '../../../shared/routing';
 import { createIconButton } from '../../../shared/ui';
 import { TOTAL_CUSTOMERS } from '../parts';
 
-/** Top bar HUD: home, customer progress pill, 1x/2x speed toggle, restart, and mute. */
+/** Top bar HUD: home, customer progress pill, 1x/2x speed toggle, and restart. */
 export class GameHud {
   private progressFill: Phaser.GameObjects.Graphics;
   private progressText: Phaser.GameObjects.Text;
   private speedBtnText: Phaser.GameObjects.Text;
-  private soundBtn: { container: Phaser.GameObjects.Container; redraw: (icon: 'sound' | 'muted') => void };
   private speedMultiplier = 1;
 
   constructor(scene: Phaser.Scene, width: number, onRestart: () => void) {
@@ -73,18 +72,6 @@ export class GameHud {
     });
 
     createIconButton(scene, 458, 30, 'restart', onRestart);
-
-    this.soundBtn = createIconButton(
-      scene,
-      506,
-      30,
-      sound.isMuted() ? 'muted' : 'sound',
-      () => {
-        const muted = sound.toggleMute();
-        this.soundBtn.redraw(muted ? 'muted' : 'sound');
-        if (!muted) sound.playTap();
-      },
-    );
   }
 
   getSpeedMultiplier(): number {
