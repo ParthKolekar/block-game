@@ -1,7 +1,8 @@
-import { BaseGameScene } from '../../../hub/BaseGameScene';
-import type { ResultSceneData } from '../../../hub/ResultScene';
+import Phaser from 'phaser';
+import { RESULT_SCENE_KEY, type ResultSceneData } from '../../../hub/ResultScene';
 import { sound } from '../../../shared/audio';
 import { navigateToHub } from '../../../shared/routing';
+import { drawBlueprintBackground } from '../../../shared/ui';
 import {
   JAM_GRACE_MS,
   LOOP_BOTTOM,
@@ -31,12 +32,15 @@ interface RobotSlot {
   intakeS: number;
 }
 
-export class AssemblrGameScene extends BaseGameScene {
+export class AssemblrGameScene extends Phaser.Scene {
   private customerQueue: RobotOrder[] = [];
   private nextCustomerIndex = 0;
   private customersServed = 0;
   private partsDelivered = 0;
   private elapsedMs = 0;
+  private gameOver = false;
+  private jamTimerMs = 0;
+  private pulsePhase = 0;
 
   private hud!: GameHud;
   private centralBelt!: CentralBelt;
@@ -48,8 +52,8 @@ export class AssemblrGameScene extends BaseGameScene {
     super(ASSEMBLR_SCENES.game);
   }
 
-  protected setupScene(): void {
-    const { width } = this.scale;
+  create(): void {
+    const { width, height } = this.scale;
 
     const generated = generateSolvableRun();
     this.customerQueue = generated.customers;
@@ -57,19 +61,25 @@ export class AssemblrGameScene extends BaseGameScene {
     this.customersServed = 0;
     this.partsDelivered = 0;
     this.elapsedMs = 0;
+    this.gameOver = false;
+    this.jamTimerMs = 0;
+    this.pulsePhase = 0;
     this.robots = [];
+
+    drawBlueprintBackground(this, width, height);
 
     this.hud = new GameHud(this, width, () => {
       sound.playDock();
       this.scene.restart();
     });
-    this.createMuteButton(506, 30);
     this.feeders = new FeederBelts(this);
     this.centralBelt = new CentralBelt(this);
     this.buildRobots();
     this.inputDeck = new InputDeck(this, width, generated.inputBelts, () => this.gameOver);
     this.spawnInitialRobots();
     this.refreshHud();
+
+    this.cameras.main.fadeIn(160, 10, 16, 28);
   }
 
   private buildRobots(): void {
@@ -195,7 +205,9 @@ export class AssemblrGameScene extends BaseGameScene {
       },
     };
 
-    this.openResult(result, won ? 680 : 520);
+    this.time.delayedCall(won ? 680 : 520, () => {
+      this.scene.start(RESULT_SCENE_KEY, result);
+    });
   }
 
   private stepRobots(dt: number): boolean {

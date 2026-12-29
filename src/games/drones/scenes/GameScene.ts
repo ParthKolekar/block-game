@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { BaseGameScene } from '../../../hub/BaseGameScene';
 import { RESULT_SCENE_KEY, type ResultSceneData } from '../../../hub/ResultScene';
 import { sound } from '../../../shared/audio';
 import { computeExposedCells } from '../../../shared/levels';
@@ -12,7 +11,7 @@ import {
 } from '../../../shared/palette';
 import { markLevelCleared } from '../../../shared/storage';
 import type { ColorKey } from '../../../shared/types';
-import { createIconButton } from '../../../shared/ui';
+import { createIconButton, drawBlueprintBackground } from '../../../shared/ui';
 import { buildDroneLevelInstance } from '../generator';
 import { DRONE_LEVELS } from '../levels';
 import { DEFAULT_MODE_ID, getGameMode } from '../modes';
@@ -77,7 +76,7 @@ const HINT_TEX_KEY = 'drones_live_hint_canvas';
  * updated in O(1) per destroyed pixel, with a cached CanvasTexture overlay for
  * exposed targetable block highlights.
  */
-export class DronesGameScene extends BaseGameScene {
+export class DronesGameScene extends Phaser.Scene {
   private levelIndex = 0;
   private modeId = DEFAULT_MODE_ID;
   private mode!: GameModeConfig;
@@ -124,6 +123,10 @@ export class DronesGameScene extends BaseGameScene {
   private blocksCleared = 0;
   private dronesDeployed = 0;
   private activeProjectiles = 0;
+  private startTimeMs = 0;
+  private gameOver = false;
+  private jamTimerMs = 0;
+  private pulsePhase = 0;
   private boardTexNeedsRefresh = false;
   private lastShakeMs = 0;
 
@@ -153,8 +156,8 @@ export class DronesGameScene extends BaseGameScene {
     this.mode = getGameMode(this.modeId);
   }
 
-  protected setupScene(): void {
-    const { width } = this.scale;
+  create(): void {
+    const { width, height } = this.scale;
 
     this.colorCountTexts.clear();
     this.slots = [];
@@ -164,11 +167,14 @@ export class DronesGameScene extends BaseGameScene {
     this.blocksCleared = 0;
     this.dronesDeployed = 0;
     this.activeProjectiles = 0;
+    this.gameOver = false;
+    this.jamTimerMs = 0;
     this.exposedDirty = true;
     this.hintDirty = true;
     this.lastDockedColorMask = -1;
     this.boardTexNeedsRefresh = false;
     this.lastShakeMs = 0;
+    this.startTimeMs = this.time.now;
 
     this.level = buildDroneLevelInstance(this.levelIndex, this.mode.beltCount);
     this.rows = this.level.rows;
@@ -178,6 +184,7 @@ export class DronesGameScene extends BaseGameScene {
     this.colorRemaining = { ...this.level.colorCounts };
     this.remainingTotal = this.level.totalBlocks;
 
+    drawBlueprintBackground(this, width, height);
     this.drawSlotDeck(width);
     this.createHud();
     this.createBoard();
@@ -209,6 +216,7 @@ export class DronesGameScene extends BaseGameScene {
     this.refreshExposedMatrix();
     this.refreshSlotVisuals();
     this.refreshBeltReadyStates();
+    this.cameras.main.fadeIn(180, 10, 16, 28);
   }
 
   private drawSlotDeck(width: number): void {
@@ -265,7 +273,17 @@ export class DronesGameScene extends BaseGameScene {
       this.scene.restart({ levelIndex: this.levelIndex, modeId: this.modeId });
     });
 
-    this.createMuteButton(width - 38, 34);
+    const muteBtn = createIconButton(
+      this,
+      width - 38,
+      34,
+      sound.isMuted() ? 'muted' : 'sound',
+      () => {
+        const nowMuted = sound.toggleMute();
+        muteBtn.redraw(nowMuted ? 'muted' : 'sound');
+        if (!nowMuted) sound.playTap();
+      },
+    );
   }
 
   private updateProgressBar(): void {
@@ -1150,20 +1168,26 @@ export class DronesGameScene extends BaseGameScene {
     });
 
     markLevelCleared(DRONES_GAME_ID, this.level.definition.id);
-    this.openResult(this.buildResultData(true), 580);
+
+    this.time.delayedCall(580, () => {
+      this.scene.launch(RESULT_SCENE_KEY, this.buildResultData(true));
+    });
   }
 
   private triggerJam(): void {
     this.gameOver = true;
     sound.playJam();
     this.refreshSlotVisuals();
-    this.openResult(this.buildResultData(false), 450);
+
+    this.time.delayedCall(450, () => {
+      this.scene.launch(RESULT_SCENE_KEY, this.buildResultData(false));
+    });
   }
 
   private buildResultData(victory: boolean): ResultSceneData {
     const level = DRONE_LEVELS[this.levelIndex] ?? DRONE_LEVELS[0];
     const hasNext = this.levelIndex + 1 < DRONE_LEVELS.length;
-    const seconds = this.getElapsedSeconds();
+    const seconds = Math.max(1, Math.round((this.time.now - this.startTimeMs) / 1000));
 
     const startLevel = (scene: Phaser.Scene, levelIndex: number) => {
       scene.scene.stop(RESULT_SCENE_KEY);

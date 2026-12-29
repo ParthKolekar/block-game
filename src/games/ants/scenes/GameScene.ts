@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { BaseGameScene } from '../../../hub/BaseGameScene';
 import { RESULT_SCENE_KEY, type ResultSceneData } from '../../../hub/ResultScene';
 import { sound } from '../../../shared/audio';
 import { computeExposedCells, computeExposedCells8 } from '../../../shared/levels';
@@ -12,7 +11,7 @@ import {
 } from '../../../shared/palette';
 import { markLevelCleared } from '../../../shared/storage';
 import type { ColorKey } from '../../../shared/types';
-import { createIconButton } from '../../../shared/ui';
+import { createIconButton, drawBlueprintBackground } from '../../../shared/ui';
 import { buildAntLevelInstance } from '../generator';
 import { ANT_GRID_SIZE, ANT_LEVELS } from '../levels';
 import { DEFAULT_ANT_MODE_ID, getAntMode } from '../modes';
@@ -100,7 +99,7 @@ const MAX_VISIBLE_BELT_ITEMS = 3;
 const BOARD_TEX_KEY = 'ants_live_board_canvas';
 const HINT_TEX_KEY = 'ants_live_hint_canvas';
 
-export class AntsGameScene extends BaseGameScene {
+export class AntsGameScene extends Phaser.Scene {
   private levelIndex = 0;
   private modeId = DEFAULT_ANT_MODE_ID;
   private mode!: AntModeConfig;
@@ -147,6 +146,10 @@ export class AntsGameScene extends BaseGameScene {
   private remainingTotal = 0;
   private blocksEaten = 0;
   private coloniesDeployed = 0;
+  private startTimeMs = 0;
+  private gameOver = false;
+  private jamTimerMs = 0;
+  private pulsePhase = 0;
   private particleEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
 
   constructor() {
@@ -163,8 +166,8 @@ export class AntsGameScene extends BaseGameScene {
     this.mode = getAntMode(this.modeId);
   }
 
-  protected setupScene(): void {
-    const { width } = this.scale;
+  create(): void {
+    const { width, height } = this.scale;
 
     this.colorCountTexts.clear();
     this.slots = [];
@@ -173,10 +176,13 @@ export class AntsGameScene extends BaseGameScene {
     this.dragState = null;
     this.blocksEaten = 0;
     this.coloniesDeployed = 0;
+    this.gameOver = false;
+    this.jamTimerMs = 0;
     this.exposedDirty = true;
     this.hintDirty = true;
     this.lastActiveColorMask = -1;
     this.boardTexNeedsRefresh = false;
+    this.startTimeMs = this.time.now;
 
     this.level = buildAntLevelInstance(this.levelIndex, this.mode.beltCount);
     this.rows = this.level.rows;
@@ -186,6 +192,7 @@ export class AntsGameScene extends BaseGameScene {
     this.colorRemaining = { ...this.level.colorCounts };
     this.remainingTotal = this.level.totalBlocks;
 
+    drawBlueprintBackground(this, width, height);
     this.createHud();
     this.createBoard();
     this.createColorStrip();
@@ -215,6 +222,7 @@ export class AntsGameScene extends BaseGameScene {
     this.refreshExposedMatrix();
     this.refreshSlotVisuals();
     this.refreshBeltReadyStates();
+    this.cameras.main.fadeIn(180, 10, 16, 28);
   }
 
   private createHud(): void {
@@ -262,7 +270,17 @@ export class AntsGameScene extends BaseGameScene {
       this.scene.restart({ levelIndex: this.levelIndex, modeId: this.modeId });
     });
 
-    this.createMuteButton(width - 38, 34);
+    const muteBtn = createIconButton(
+      this,
+      width - 38,
+      34,
+      sound.isMuted() ? 'muted' : 'sound',
+      () => {
+        const nowMuted = sound.toggleMute();
+        muteBtn.redraw(nowMuted ? 'muted' : 'sound');
+        if (!nowMuted) sound.playTap();
+      },
+    );
   }
 
   private updateProgressBar(): void {
@@ -1250,20 +1268,26 @@ export class AntsGameScene extends BaseGameScene {
     });
 
     markLevelCleared(ANTS_GAME_ID, this.level.definition.id);
-    this.openResult(this.buildResultData(true), 620);
+
+    this.time.delayedCall(620, () => {
+      this.scene.launch(RESULT_SCENE_KEY, this.buildResultData(true));
+    });
   }
 
   private triggerJam(): void {
     this.gameOver = true;
     sound.playJam();
     this.refreshSlotVisuals();
-    this.openResult(this.buildResultData(false), 450);
+
+    this.time.delayedCall(450, () => {
+      this.scene.launch(RESULT_SCENE_KEY, this.buildResultData(false));
+    });
   }
 
   private buildResultData(victory: boolean): ResultSceneData {
     const level = ANT_LEVELS[this.levelIndex] ?? ANT_LEVELS[0];
     const hasNext = this.levelIndex + 1 < ANT_LEVELS.length;
-    const seconds = this.getElapsedSeconds();
+    const seconds = Math.max(1, Math.round((this.time.now - this.startTimeMs) / 1000));
 
     const startLevel = (scene: Phaser.Scene, levelIndex: number) => {
       scene.scene.stop(RESULT_SCENE_KEY);
