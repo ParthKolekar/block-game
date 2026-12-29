@@ -188,7 +188,6 @@ export class AssemblrGameScene extends Phaser.Scene {
       iconTexture: ASSEMBLR_TEX.machine(
         won ? 19 : Math.max(0, Math.min(19, this.customersServed)),
       ),
-      iconSize: 76,
       stats: [
         { label: 'MACHINES', value: `${this.customersServed} / ${TOTAL_CUSTOMERS}` },
         { label: 'PARTS', value: `${this.partsDelivered}` },

@@ -16,7 +16,6 @@ export interface ResultSceneData {
   subtitle?: string;
   /** Optional texture key rendered as a gently bobbing icon above the title. */
   iconTexture?: string;
-  iconSize?: number;
   stats: ResultStat[];
   /** Called for the primary "NEXT LEVEL" button when another level is available. */
   onNext?: (scene: Phaser.Scene) => void;
@@ -103,7 +102,7 @@ export class ResultScene extends Phaser.Scene {
     const padX = 24;
     const padTop = 34;
     const padBottom = 32;
-    const iconSize = data.iconSize ?? 76;
+    const iconSize = 76;
     const statsH = 74;
     const btnW = 284;
     const btnH = 50;
