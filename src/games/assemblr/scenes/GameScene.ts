@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { RESULT_SCENE_KEY, type ResultSceneData } from '../../../hub/ResultScene';
+import { RESULT_SCENE_KEY, type ResultSceneData } from '../../../shared/scenes/ResultScene';
 import { sound } from '../../../shared/audio';
 import { drawBlueprintBackground } from '../../../shared/ui';
 import {

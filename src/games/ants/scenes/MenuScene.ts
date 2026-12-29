@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { LevelSelectScene } from '../../../hub/LevelSelectScene';
+import { LevelSelectScene } from '../../../shared/scenes/LevelSelectScene';
 import { COLOR_KEYS } from '../../../shared/palette';
 import { ANT_LEVELS } from '../levels';
 import { DEFAULT_ANT_MODE_ID } from '../modes';

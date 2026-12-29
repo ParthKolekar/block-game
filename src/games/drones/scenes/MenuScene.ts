@@ -1,4 +1,4 @@
-import { LevelSelectScene } from '../../../hub/LevelSelectScene';
+import { LevelSelectScene } from '../../../shared/scenes/LevelSelectScene';
 import { COLOR_KEYS } from '../../../shared/palette';
 import { DRONE_LEVELS } from '../levels';
 import { DEFAULT_MODE_ID } from '../modes';

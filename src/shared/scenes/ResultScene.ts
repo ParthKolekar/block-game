@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
-import { sound } from '../shared/audio';
-import { UI_FONT } from '../shared/palette';
-import { navigateToHub } from '../shared/routing';
-import { createPillButton } from '../shared/ui';
+import { sound } from '../audio';
+import { UI_FONT } from '../palette';
+import { navigateToHub } from '../routing';
+import { createPillButton } from '../ui';
 
 export const RESULT_SCENE_KEY = 'ResultScene';
 

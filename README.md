@@ -34,9 +34,7 @@ src/
 ├── main.ts                       # Boots Phaser 4 and auto-registers all game scenes
 ├── hub/
 │   ├── BootScene.ts              # Generates shared + game-specific procedural textures
-│   ├── HubScene.ts               # Multi-game launcher (expands automatically to a grid)
-│   ├── LevelSelectScene.ts       # Shared paginated 3×2 level-select base scene
-│   └── ResultScene.ts            # Shared end-of-game result card (`ResultScene`)
+│   └── HubScene.ts               # Multi-game launcher (expands automatically to a grid)
 ├── shared/
 │   ├── types.ts                  # BlockGameDefinition contract & shared grid types
 │   ├── palette.ts                # Fixed 5-color palette, glyph helper & UI font stack
@@ -45,7 +43,10 @@ src/
 │   ├── audio.ts                  # Synthesized Web Audio SFX manager
 │   ├── routing.ts                # Direct URL entrypoint routing (`/<game-id>`) & title sync
 │   ├── storage.ts                # Per-game cleared-level persistence (localStorage)
-│   └── ui.ts                     # Shared background, icon/pill buttons & mini previews
+│   ├── ui.ts                     # Shared background, icon/pill buttons & mini previews
+│   └── scenes/
+│       ├── LevelSelectScene.ts   # Shared paginated 3×2 level-select base scene
+│       └── ResultScene.ts        # Shared end-of-game result card (`ResultScene`)
 └── games/
     ├── registry.ts               # Single source of truth listing all block games
     ├── drones/                   # Game 1: Drones (fully self-contained, `/drones`)

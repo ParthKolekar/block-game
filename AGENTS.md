@@ -19,7 +19,7 @@ Guidance and documented design decisions for AI agents working in this repositor
 The repository hosts a **collection of mobile-friendly HTML5 block games** built on shared primitives:
 
 - `src/main.ts` — Boots Phaser (`540×960` portrait, `Phaser.Scale.FIT`, `CENTER_BOTH`, multi-touch enabled), auto-registers `[BootScene, HubScene, ResultScene, ...BLOCK_GAMES.flatMap(g => g.createScenes())]`, and handles `popstate` for browser Back/Forward navigation.
-- `src/hub/` — `BootScene` (generates shared textures, calls each game's `registerTextures`, and routes directly to `/<game-id>` when matched), `HubScene` (featured card for 1 game, 2-column grid for 2+; syncs URL and `document.title` on launch), `LevelSelectScene` (abstract paginated 3×2 level-select base class extended by `AntsMenuScene` and `DronesMenuScene` with `createShowcase()`/`updateShowcase()` hooks), and `ResultScene` (shared overlay result card scene keyed `ResultScene` owning unified victory/defeat colors, button styles, self-teardown, universal `HUB` exit button, optional `onLevelSelect`, optional bobbing icon, subtitle, stat tiles, and standardized `onNext`/`onReplay` callbacks).
+- `src/hub/` — `BootScene` (generates shared textures, calls each game's `registerTextures`, and routes directly to `/<game-id>` when matched) and `HubScene` (featured card for 1 game, 2-column grid for 2+; syncs URL and `document.title` on launch).
 - `vite.config.ts` — Uses `base: '/'` so `/assets/*` resolves cleanly on direct routes with or without trailing slashes (e.g. `/drones/`, `/ants/`).
 - `wrangler.jsonc` — Configures Cloudflare Workers Static Assets (`./dist`, `not_found_handling: "single-page-application"`) for direct SPA routes and includes an empty `previews: {}` block required by `npx wrangler preview`.
 - `src/shared/` — Reusable cross-game modules:
@@ -31,10 +31,12 @@ The repository hosts a **collection of mobile-friendly HTML5 block games** built
   - `routing.ts` — Direct URL entrypoint resolution (`/<game-id>`), `document.title` syncing, and Hub navigation.
   - `storage.ts` — Per-game cleared-level persistence (`localStorage` under `block_games_progress_v1`).
   - `ui.ts` — Blueprint backdrop, cached nearest-neighbor mini previews (namespaced by `texKeyPrefix`), icon buttons, and pill buttons.
+  - `scenes/LevelSelectScene.ts` — Abstract paginated 3×2 level-select base class extended by `AntsMenuScene` and `DronesMenuScene` with `createShowcase()`/`updateShowcase()` hooks.
+  - `scenes/ResultScene.ts` — Shared overlay result card scene keyed `ResultScene` owning unified victory/defeat colors, button styles, self-teardown, universal `HUB` exit button, optional `onLevelSelect`, optional bobbing icon, subtitle, stat tiles, and standardized `onNext`/`onReplay` callbacks.
 - **Hub layout:** `HubScene` uses a featured card for 1 game, 2-column grid for 2+, compacting card height (`268px`) when more than 2 games exist so 2 rows fit cleanly inside `540×960`.
 - `src/games/registry.ts` — Single source of truth (`BLOCK_GAMES`) for plugging in games.
 - `src/games/<game-id>/` — Self-contained game module:
-  - **Namespace scene keys** (`<game-id>:menu`, `<game-id>:game`) and **texture keys** (`drones_*`, `ants_*`, `assemblr_*`) so games never collide. All games share `ResultScene` (`src/hub/ResultScene.ts`).
+  - **Namespace scene keys** (`<game-id>:menu`, `<game-id>:game`) and **texture keys** (`drones_*`, `ants_*`, `assemblr_*`) so games never collide. All games share `ResultScene` (`src/shared/scenes/ResultScene.ts`).
   - Export a `BlockGameDefinition` from `src/games/<game-id>/index.ts` and register it in `src/games/registry.ts` (automatically adds it to Hub and exposes `/<game-id>`).
 
 ## Product & UX Preferences

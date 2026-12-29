@@ -1,15 +1,15 @@
 import Phaser from 'phaser';
-import { sound } from '../shared/audio';
-import { UI_FONT } from '../shared/palette';
-import { navigateToHub } from '../shared/routing';
-import { loadClearedLevels } from '../shared/storage';
-import type { PixelLevelDefinition } from '../shared/types';
+import { sound } from '../audio';
+import { UI_FONT } from '../palette';
+import { navigateToHub } from '../routing';
+import { loadClearedLevels } from '../storage';
+import type { PixelLevelDefinition } from '../types';
 import {
   addMiniPixelGridImage,
   createIconButton,
   createPillButton,
   drawBlueprintBackground,
-} from '../shared/ui';
+} from '../ui';
 
 export interface LevelSelectConfig {
   sceneKey: string;
