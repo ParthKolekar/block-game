@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { sound } from '../shared/audio';
 import { UI_FONT } from '../shared/palette';
+import { navigateToHub } from '../shared/routing';
 import { createPillButton } from '../shared/ui';
 
 export const RESULT_SCENE_KEY = 'ResultScene';
@@ -11,6 +12,8 @@ export interface ResultStat {
 }
 
 export interface ResultSceneData {
+  /** Scene key of the active game to stop when leaving to level select or the Hub. */
+  gameSceneKey: string;
   victory: boolean;
   title: string;
   subtitle?: string;
@@ -23,10 +26,8 @@ export interface ResultSceneData {
   onReplay: (scene: Phaser.Scene) => void;
   /** Label for the replay button when no next level exists (defaults to 'RETRY LEVEL'). */
   replayLabel?: string;
-  /** Label for the exit button (e.g., 'MENU' or 'HUB'). */
-  exitLabel: string;
-  /** Called for the exit button. */
-  onExit: (scene: Phaser.Scene) => void;
+  /** Optional "LEVEL SELECT" callback for games that have a dedicated level-select scene. */
+  onLevelSelect?: (scene: Phaser.Scene) => void;
 }
 
 interface ButtonStyle {
@@ -85,18 +86,56 @@ export class ResultScene extends Phaser.Scene {
     const backdrop = this.add.rectangle(width / 2, height / 2, width, height, 0x070b14, 0.72);
     backdrop.setInteractive();
 
-    const buttons: Array<{ label: string; style: ButtonStyle; onClick: (scene: Phaser.Scene) => void }> = [];
+    const buttons: Array<{ label: string; style: ButtonStyle; onClick: () => void }> = [];
     if (data.onNext) {
-      buttons.push({ label: 'NEXT LEVEL', style: BUTTON_STYLES.primaryVictory, onClick: data.onNext });
-      buttons.push({ label: 'REPLAY LEVEL', style: BUTTON_STYLES.secondary, onClick: data.onReplay });
+      const onNext = data.onNext;
+      buttons.push({
+        label: 'NEXT LEVEL',
+        style: BUTTON_STYLES.primaryVictory,
+        onClick: () => {
+          this.scene.stop(RESULT_SCENE_KEY);
+          onNext(this);
+        },
+      });
+      buttons.push({
+        label: 'REPLAY LEVEL',
+        style: BUTTON_STYLES.secondary,
+        onClick: () => {
+          this.scene.stop(RESULT_SCENE_KEY);
+          data.onReplay(this);
+        },
+      });
     } else {
       buttons.push({
         label: data.replayLabel ?? 'RETRY LEVEL',
         style: data.victory ? BUTTON_STYLES.primaryVictory : BUTTON_STYLES.primaryDefeat,
-        onClick: data.onReplay,
+        onClick: () => {
+          this.scene.stop(RESULT_SCENE_KEY);
+          data.onReplay(this);
+        },
       });
     }
-    buttons.push({ label: data.exitLabel, style: BUTTON_STYLES.neutral, onClick: data.onExit });
+    if (data.onLevelSelect) {
+      const onLevelSelect = data.onLevelSelect;
+      buttons.push({
+        label: 'LEVEL SELECT',
+        style: BUTTON_STYLES.neutral,
+        onClick: () => {
+          this.scene.stop(RESULT_SCENE_KEY);
+          this.scene.stop(data.gameSceneKey);
+          onLevelSelect(this);
+        },
+      });
+    }
+    buttons.push({
+      label: 'HUB',
+      style: BUTTON_STYLES.neutral,
+      onClick: () => {
+        this.scene.stop(RESULT_SCENE_KEY);
+        this.scene.stop(data.gameSceneKey);
+        navigateToHub(this);
+      },
+    });
 
     const cardW = 424;
     const padX = 24;
@@ -229,7 +268,7 @@ export class ResultScene extends Phaser.Scene {
                 } else {
                   sound.playTap();
                 }
-                btn.onClick(this);
+                btn.onClick();
               },
               '18px',
             ),

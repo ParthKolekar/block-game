@@ -1190,7 +1190,6 @@ export class DronesGameScene extends Phaser.Scene {
     const seconds = Math.max(1, Math.round((this.time.now - this.startTimeMs) / 1000));
 
     const startLevel = (scene: Phaser.Scene, levelIndex: number) => {
-      scene.scene.stop(RESULT_SCENE_KEY);
       scene.scene.start(DRONES_SCENES.game, {
         levelIndex,
         modeId: this.modeId,
@@ -1198,6 +1197,7 @@ export class DronesGameScene extends Phaser.Scene {
     };
 
     return {
+      gameSceneKey: DRONES_SCENES.game,
       victory,
       title: victory ? 'IMAGE CLEARED!' : 'SLOTS JAMMED',
       subtitle: `Level ${this.levelIndex + 1} · ${level.name}`,
@@ -1208,10 +1208,7 @@ export class DronesGameScene extends Phaser.Scene {
       ],
       onNext: victory && hasNext ? (scene) => startLevel(scene, this.levelIndex + 1) : undefined,
       onReplay: (scene) => startLevel(scene, this.levelIndex),
-      exitLabel: 'MENU',
-      onExit: (scene) => {
-        scene.scene.stop(RESULT_SCENE_KEY);
-        scene.scene.stop(DRONES_SCENES.game);
+      onLevelSelect: (scene) => {
         scene.scene.start(DRONES_SCENES.menu);
       },
     };

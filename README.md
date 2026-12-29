@@ -35,6 +35,7 @@ src/
 ├── hub/
 │   ├── BootScene.ts              # Generates shared + game-specific procedural textures
 │   ├── HubScene.ts               # Multi-game launcher (expands automatically to a grid)
+│   ├── LevelSelectScene.ts       # Shared paginated 3×2 level-select base scene
 │   └── ResultScene.ts            # Shared end-of-game result card (`ResultScene`)
 ├── shared/
 │   ├── types.ts                  # BlockGameDefinition contract & shared grid types

@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import { RESULT_SCENE_KEY, type ResultSceneData } from '../../../hub/ResultScene';
 import { sound } from '../../../shared/audio';
-import { navigateToHub } from '../../../shared/routing';
 import { drawBlueprintBackground } from '../../../shared/ui';
 import {
   JAM_GRACE_MS,
@@ -183,6 +182,7 @@ export class AssemblrGameScene extends Phaser.Scene {
     const timeStr = `${mins}:${secs.toString().padStart(2, '0')}`;
 
     const result: ResultSceneData = {
+      gameSceneKey: ASSEMBLR_SCENES.game,
       victory: won,
       title: won ? 'COMPLETE' : 'BELT JAMMED',
       iconTexture: ASSEMBLR_TEX.machine(
@@ -195,14 +195,7 @@ export class AssemblrGameScene extends Phaser.Scene {
       ],
       replayLabel: 'PLAY AGAIN',
       onReplay: (scene) => {
-        scene.scene.stop(RESULT_SCENE_KEY);
         scene.scene.start(ASSEMBLR_SCENES.game);
-      },
-      exitLabel: 'HUB',
-      onExit: (scene) => {
-        scene.scene.stop(RESULT_SCENE_KEY);
-        scene.scene.stop(ASSEMBLR_SCENES.game);
-        navigateToHub(scene);
       },
     };
 
