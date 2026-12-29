@@ -43,7 +43,10 @@ src/
 │   ├── audio.ts                  # Synthesized Web Audio SFX manager
 │   ├── routing.ts                # Direct URL entrypoint routing (`/<game-id>`) & title sync
 │   ├── storage.ts                # Per-game cleared-level persistence (localStorage)
-│   └── ui.ts                     # Shared background, icon/pill buttons & mini previews
+│   ├── ui.ts                     # Shared background, icon/pill buttons & mini previews
+│   └── scenes/
+│       ├── LevelSelectScene.ts   # Shared paginated 3×2 level-select base scene
+│       └── ResultScene.ts        # Shared end-of-game result card (`ResultScene`)
 └── games/
     ├── registry.ts               # Single source of truth listing all block games
     ├── drones/                   # Game 1: Drones (fully self-contained, `/drones`)
@@ -56,8 +59,7 @@ src/
     │   ├── objects/DroneSprite.ts
     │   └── scenes/
     │       ├── MenuScene.ts      # `drones:menu` (with home button back to Hub)
-    │       ├── GameScene.ts      # `drones:game`
-    │       └── ResultScene.ts    # `drones:result`
+    │       └── GameScene.ts      # `drones:game` (launches shared `ResultScene`)
     └── ants/                     # Game 2: Ants (fully self-contained, `/ants`)
 ```
 

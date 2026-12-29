@@ -1,7 +1,6 @@
 import type { BlockGameDefinition } from '../../shared/types';
 import { ASSEMBLR_GAME_ID, ASSEMBLR_SCENES, TOTAL_CUSTOMERS } from './parts';
 import { AssemblrGameScene } from './scenes/GameScene';
-import { AssemblrResultScene } from './scenes/ResultScene';
 import { ASSEMBLR_TEX, registerAssemblrTextures } from './textures';
 
 export const assemblrGame: BlockGameDefinition = {
@@ -11,7 +10,7 @@ export const assemblrGame: BlockGameDefinition = {
   accentColor: 0xffb423,
   entrySceneKey: ASSEMBLR_SCENES.game,
   levelCount: TOTAL_CUSTOMERS,
-  createScenes: () => [new AssemblrGameScene(), new AssemblrResultScene()],
+  createScenes: () => [new AssemblrGameScene()],
   registerTextures: registerAssemblrTextures,
   drawPreview: (scene, container) => {
     // Mini revolving belt loop preview

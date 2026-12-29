@@ -36,11 +36,3 @@ export interface SupplyCrateSpec {
   part: PartKey;
   quantity: number;
 }
-
-export interface AssemblrResultData {
-  won: boolean;
-  customersServed: number;
-  totalCustomers: number;
-  partsDelivered: number;
-  elapsedSeconds: number;
-}

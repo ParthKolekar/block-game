@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { RESULT_SCENE_KEY, type ResultSceneData } from '../../../shared/scenes/ResultScene';
 import { sound } from '../../../shared/audio';
 import { drawBlueprintBackground } from '../../../shared/ui';
 import {
@@ -22,7 +23,8 @@ import {
   getCentralBeltSpeed,
   TOTAL_CUSTOMERS,
 } from '../parts';
-import type { AssemblrResultData, RobotOrder, RobotSide } from '../types';
+import { ASSEMBLR_TEX } from '../textures';
+import type { RobotOrder, RobotSide } from '../types';
 
 interface RobotSlot {
   robot: RobotCustomer;
@@ -174,16 +176,22 @@ export class AssemblrGameScene extends Phaser.Scene {
       this.cameras.main.shake(260, 0.008);
     }
 
-    const result: AssemblrResultData = {
-      won,
-      customersServed: this.customersServed,
-      totalCustomers: TOTAL_CUSTOMERS,
-      partsDelivered: this.partsDelivered,
-      elapsedSeconds: this.elapsedMs / 1000,
+    const result: ResultSceneData = {
+      gameSceneKey: ASSEMBLR_SCENES.game,
+      victory: won,
+      title: won ? 'COMPLETE' : 'BELT JAMMED',
+      iconTexture: ASSEMBLR_TEX.machine(
+        won ? 19 : Math.max(0, Math.min(19, this.customersServed)),
+      ),
+      stats: [
+        { label: 'MACHINES', value: `${this.customersServed}/${TOTAL_CUSTOMERS}` },
+        { label: 'PARTS', value: String(this.partsDelivered) },
+      ],
+      elapsedMs: this.elapsedMs,
     };
 
     this.time.delayedCall(won ? 680 : 520, () => {
-      this.scene.start(ASSEMBLR_SCENES.result, result);
+      this.scene.launch(RESULT_SCENE_KEY, result);
     });
   }
 

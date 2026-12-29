@@ -8,7 +8,6 @@ import {
   DRONES_SCENES,
   DronesMenuScene,
 } from './scenes/MenuScene';
-import { DronesResultScene } from './scenes/ResultScene';
 import { registerDronesTextures } from './textures';
 
 export const dronesGame: BlockGameDefinition = {
@@ -21,7 +20,6 @@ export const dronesGame: BlockGameDefinition = {
   createScenes: () => [
     new DronesMenuScene(),
     new DronesGameScene(),
-    new DronesResultScene(),
   ],
   registerTextures: registerDronesTextures,
   drawPreview: (scene, container) => {

@@ -18,7 +18,7 @@ Guidance and documented design decisions for AI agents working in this repositor
 
 The repository hosts a **collection of mobile-friendly HTML5 block games** built on shared primitives:
 
-- `src/main.ts` — Boots Phaser (`540×960` portrait, `Phaser.Scale.FIT`, `CENTER_BOTH`, multi-touch enabled), auto-registers `[BootScene, HubScene, ...BLOCK_GAMES.flatMap(g => g.createScenes())]`, and handles `popstate` for browser Back/Forward navigation.
+- `src/main.ts` — Boots Phaser (`540×960` portrait, `Phaser.Scale.FIT`, `CENTER_BOTH`, multi-touch enabled), auto-registers `[BootScene, HubScene, ResultScene, ...BLOCK_GAMES.flatMap(g => g.createScenes())]`, and handles `popstate` for browser Back/Forward navigation.
 - `src/hub/` — `BootScene` (generates shared textures, calls each game's `registerTextures`, and routes directly to `/<game-id>` when matched) and `HubScene` (featured card for 1 game, 2-column grid for 2+; syncs URL and `document.title` on launch).
 - `vite.config.ts` — Uses `base: '/'` so `/assets/*` resolves cleanly on direct routes with or without trailing slashes (e.g. `/drones/`, `/ants/`).
 - `wrangler.jsonc` — Configures Cloudflare Workers Static Assets (`./dist`, `not_found_handling: "single-page-application"`) for direct SPA routes and includes an empty `previews: {}` block required by `npx wrangler preview`.
@@ -31,10 +31,12 @@ The repository hosts a **collection of mobile-friendly HTML5 block games** built
   - `routing.ts` — Direct URL entrypoint resolution (`/<game-id>`), `document.title` syncing, and Hub navigation.
   - `storage.ts` — Per-game cleared-level persistence (`localStorage` under `block_games_progress_v1`).
   - `ui.ts` — Blueprint backdrop, cached nearest-neighbor mini previews (namespaced by `texKeyPrefix`), icon buttons, and pill buttons.
+  - `scenes/LevelSelectScene.ts` — Abstract paginated 3×2 level-select base class extended by `AntsMenuScene` and `DronesMenuScene` with `createShowcase()`/`updateShowcase()` hooks.
+  - `scenes/ResultScene.ts` — Shared overlay result card scene keyed `ResultScene` owning unified victory/defeat colors, button styles, derived retry/replay labels, `elapsedMs` `TIME` tile formatting, self-teardown, universal `HUB` exit button, and data-driven `replayData`/`nextData`/`levelSelectSceneKey` transitions.
 - **Hub layout:** `HubScene` uses a featured card for 1 game, 2-column grid for 2+, compacting card height (`268px`) when more than 2 games exist so 2 rows fit cleanly inside `540×960`.
 - `src/games/registry.ts` — Single source of truth (`BLOCK_GAMES`) for plugging in games.
 - `src/games/<game-id>/` — Self-contained game module:
-  - **Namespace scene keys** (`<game-id>:menu`, `<game-id>:game`, `<game-id>:result`) and **texture keys** (`drones_*`, `ants_*`, `assemblr_*`) so games never collide.
+  - **Namespace scene keys** (`<game-id>:menu`, `<game-id>:game`) and **texture keys** (`drones_*`, `ants_*`, `assemblr_*`) so games never collide. All games share `ResultScene` (`src/shared/scenes/ResultScene.ts`).
   - Export a `BlockGameDefinition` from `src/games/<game-id>/index.ts` and register it in `src/games/registry.ts` (automatically adds it to Hub and exposes `/<game-id>`).
 
 ## Product & UX Preferences
@@ -87,4 +89,4 @@ The repository hosts a **collection of mobile-friendly HTML5 block games** built
 - **5-column input belts & dedicated feeder belts:** Matches the Drones/Ants vertical 5-column belt pattern (`INPUT_BELT_COUNT = 5`). Both the **40-customer queue** and all **5 input belt queues** (`3–5` unit crates) are **programmatically generated fresh every run** by `generateSolvableRun()` — constructing the crate order while simulating an ideal player against the 4 active robots and `16`-part central belt, distributing it across the 5 columns while preserving front-of-belt replayability, and asserting exact solvability via `verifyRunSolution()` (`served === 40`, `peakBeltLoad <= 14`, exact per-part parity, `0` stranded parts). Tapping or dragging a front crate into one of the **5 staging slots** immediately starts auto-unloading its parts independently into that slot's **dedicated feeder belt** (`FEEDER_BELT_CAPACITY = 2`, no global cross-belt freeze). Each feeder belt fills up to its 2-part capacity normally and transfers its front part onto the central belt **only when an empty pallet passes over that feeder's square unload spot** (`TRANSFER_RADIUS = 24`), pausing its scroll animation while held at the dock.
 - **Robot customers:** 4 independent robot stations along the upper perimeter (`top-left`, `top-right`, `left-top`, `right-top` — keeping both the central courtyard pit and all 5 feeder belts completely unobstructed) display compact icon-and-count order trays (up to 5 parts, 3-column wrap on top and 2-column on sides), snap their grabber arms out to snatch matching parts passing their intake zone, play a multi-stage machine assembly animation (converging parts, welding bounce, sparks, steam, finished machine popup) using the matching procedural machine texture (`assemblr_machine_0..19`), then despawn and spawn the next queued customer.
 - **Completion:** Clearing all 40 customers wins the run; jamming the 16-part central belt ends the run early (no best/top score tracking).
-- **Scenes & textures:** `assemblr:game`, `assemblr:result` (no menu/level-select scene — launches straight into play); textures namespaced `assemblr_*`.
+- **Scenes & textures:** `assemblr:game` (no menu/level-select scene — launches straight into play; uses shared `ResultScene` overlay); textures namespaced `assemblr_*`.

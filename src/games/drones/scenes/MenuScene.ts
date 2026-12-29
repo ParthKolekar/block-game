@@ -1,14 +1,5 @@
-import Phaser from 'phaser';
-import { sound } from '../../../shared/audio';
-import { COLOR_KEYS, UI_FONT } from '../../../shared/palette';
-import { loadClearedLevels } from '../../../shared/storage';
-import {
-  addMiniPixelGridImage,
-  createIconButton,
-  createPillButton,
-  drawBlueprintBackground,
-} from '../../../shared/ui';
-import { navigateToHub } from '../../../shared/routing';
+import { LevelSelectScene } from '../../../shared/scenes/LevelSelectScene';
+import { COLOR_KEYS } from '../../../shared/palette';
 import { DRONE_LEVELS } from '../levels';
 import { DEFAULT_MODE_ID } from '../modes';
 import { DroneSprite } from '../objects/DroneSprite';
@@ -19,47 +10,32 @@ export const DRONES_GAME_ID = 'drones';
 export const DRONES_SCENES = {
   menu: 'drones:menu',
   game: 'drones:game',
-  result: 'drones:result',
 } as const;
 
-export class DronesMenuScene extends Phaser.Scene {
-  private selectedLevel = 0;
+export class DronesMenuScene extends LevelSelectScene {
   private heroDrones: DroneSprite[] = [];
-  private beltTiles: Phaser.GameObjects.TileSprite[] = [];
 
   constructor() {
-    super(DRONES_SCENES.menu);
+    super({
+      sceneKey: DRONES_SCENES.menu,
+      gameId: DRONES_GAME_ID,
+      gameSceneKey: DRONES_SCENES.game,
+      defaultModeId: DEFAULT_MODE_ID,
+      title: 'DRONES',
+      titleColor: '#ffb423',
+      beltTextureKey: DRONES_TEX.beltTile,
+      beltAlpha: 0.28,
+      levels: DRONE_LEVELS,
+      accentColor: 0x00cccb,
+      selectedCardFill: 0x1e2d48,
+      playButtonTopColor: 0x34851c,
+      playButtonBottomColor: 0x1d540d,
+    });
   }
 
-  create(): void {
-    const { width, height } = this.scale;
+  protected createShowcase(): void {
+    const { width } = this.scale;
     this.heroDrones = [];
-    this.beltTiles = [];
-
-    drawBlueprintBackground(this, width, height);
-
-    const beltPositions = [70, 170, 270, 370, 470];
-    for (const bx of beltPositions) {
-      const tile = this.add.tileSprite(bx, height - 110, 82, 260, DRONES_TEX.beltTile);
-      tile.setAlpha(0.28);
-      this.beltTiles.push(tile);
-    }
-
-    createIconButton(this, 40, 44, 'home', () => {
-      sound.playTap();
-      navigateToHub(this);
-    });
-
-    this.add
-      .text(width / 2, 164, 'DRONES', {
-        fontFamily: UI_FONT,
-        fontSize: '64px',
-        fontStyle: 'bold',
-        color: '#ffb423',
-        stroke: '#0f172a',
-        strokeThickness: 8,
-      })
-      .setOrigin(0.5);
 
     // Floating showcase drones displaying all 7 palette colors
     const span = 68;
@@ -86,136 +62,11 @@ export class DronesMenuScene extends Phaser.Scene {
         ease: 'Sine.easeInOut',
       });
     });
-
-    const clearedLevels = loadClearedLevels(DRONES_GAME_ID);
-    this.add
-      .text(width / 2, 376, 'SELECT LEVEL', {
-        fontFamily: UI_FONT,
-        fontSize: '13px',
-        fontStyle: 'bold',
-        color: '#64748b',
-        letterSpacing: 2,
-      })
-      .setOrigin(0.5);
-
-    const cardW = 148;
-    const cardH = 152;
-    const gapX = 16;
-    const gapY = 16;
-    const startX = width / 2 - cardW - gapX;
-    const startY = 468;
-
-    const cardBorders: Phaser.GameObjects.Graphics[] = [];
-
-    const refreshSelection = () => {
-      cardBorders.forEach((bg, idx) => {
-        const isSelected = idx === this.selectedLevel;
-        bg.clear();
-        bg.fillStyle(isSelected ? 0x1e2d48 : 0x162033, 0.96);
-        bg.fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 16);
-        bg.lineStyle(isSelected ? 3 : 1.5, isSelected ? 0x00cccb : 0x334155, isSelected ? 1 : 0.7);
-        bg.strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 16);
-      });
-    };
-
-    DRONE_LEVELS.forEach((level, idx) => {
-      const col = idx % 3;
-      const row = Math.floor(idx / 3);
-      const cx = startX + col * (cardW + gapX);
-      const cy = startY + row * (cardH + gapY);
-
-      const card = this.add.container(cx, cy);
-      const bg = this.add.graphics();
-      card.add(bg);
-      cardBorders.push(bg);
-
-      const preview = addMiniPixelGridImage(this, level, 74, 74, 0, -18, DRONES_GAME_ID);
-      card.add(preview);
-
-      card.add(
-        this.add
-          .text(0, 34, `${idx + 1}. ${level.name}`, {
-            fontFamily: UI_FONT,
-            fontSize: '13px',
-            fontStyle: 'bold',
-            color: '#f1f5f9',
-          })
-          .setOrigin(0.5),
-      );
-
-      const isCleared = clearedLevels.has(level.id);
-      if (isCleared) {
-        card.add(
-          this.add
-            .text(0, 56, 'Cleared', {
-              fontFamily: UI_FONT,
-              fontSize: '12px',
-              fontStyle: 'bold',
-              color: '#00cccb',
-            })
-            .setOrigin(0.5),
-        );
-      }
-
-      const zone = this.add.zone(0, 0, cardW, cardH).setInteractive({ useHandCursor: true });
-      card.add(zone);
-      zone.on('pointerdown', () => {
-        sound.unlock();
-        sound.playTap();
-        this.selectedLevel = idx;
-        refreshSelection();
-        this.tweens.add({
-          targets: card,
-          scale: { from: 0.94, to: 1 },
-          duration: 140,
-          ease: 'Back.easeOut',
-        });
-      });
-    });
-
-    refreshSelection();
-
-    const playBtn = createPillButton(
-      this,
-      width / 2,
-      796,
-      292,
-      66,
-      'PLAY LEVEL',
-      0x34851c,
-      0x1d540d,
-      '#ffffff',
-      () => {
-        sound.playDock();
-        this.cameras.main.fadeOut(160, 10, 16, 28);
-        this.time.delayedCall(160, () => {
-          this.scene.start(DRONES_SCENES.game, {
-            levelIndex: this.selectedLevel,
-            modeId: DEFAULT_MODE_ID,
-          });
-        });
-      },
-      '26px',
-    );
-
-    this.tweens.add({
-      targets: playBtn,
-      scale: { from: 1, to: 1.035 },
-      duration: 900,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-
-    this.cameras.main.fadeIn(180, 10, 16, 28);
   }
 
-  update(_time: number, delta: number): void {
+  protected override updateShowcase(delta: number): void {
     for (const drone of this.heroDrones) {
       drone.step(delta);
-    }
-    for (const tile of this.beltTiles) {
-      tile.tilePositionY += delta * 0.04;
     }
   }
 }

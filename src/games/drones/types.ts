@@ -33,13 +33,3 @@ export interface DroneGameSceneData {
   levelIndex: number;
   modeId: string;
 }
-
-export interface DroneResultSceneData {
-  victory: boolean;
-  levelIndex: number;
-  modeId: string;
-  blocksCleared: number;
-  totalBlocks: number;
-  dronesDeployed: number;
-  elapsedMs: number;
-}

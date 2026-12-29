@@ -33,13 +33,3 @@ export interface AntGameSceneData {
   levelIndex: number;
   modeId: string;
 }
-
-export interface AntResultSceneData {
-  victory: boolean;
-  levelIndex: number;
-  modeId: string;
-  blocksEaten: number;
-  totalBlocks: number;
-  coloniesDeployed: number;
-  elapsedMs: number;
-}

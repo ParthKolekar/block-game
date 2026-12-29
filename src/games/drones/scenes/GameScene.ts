@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { RESULT_SCENE_KEY, type ResultSceneData } from '../../../shared/scenes/ResultScene';
 import { sound } from '../../../shared/audio';
 import { computeExposedCells } from '../../../shared/levels';
 import {
@@ -19,7 +20,6 @@ import { DRONES_TEX } from '../textures';
 import type {
   DroneGameSceneData,
   DroneLevelInstance,
-  DroneResultSceneData,
   GameModeConfig,
 } from '../types';
 import { DRONES_GAME_ID, DRONES_SCENES } from './MenuScene';
@@ -1167,21 +1167,10 @@ export class DronesGameScene extends Phaser.Scene {
       });
     });
 
-    const elapsedMs = this.time.now - this.startTimeMs;
     markLevelCleared(DRONES_GAME_ID, this.level.definition.id);
 
-    const payload: DroneResultSceneData = {
-      victory: true,
-      levelIndex: this.levelIndex,
-      modeId: this.modeId,
-      blocksCleared: this.blocksCleared,
-      totalBlocks: this.level.totalBlocks,
-      dronesDeployed: this.dronesDeployed,
-      elapsedMs,
-    };
-
     this.time.delayedCall(580, () => {
-      this.scene.launch(DRONES_SCENES.result, payload);
+      this.scene.launch(RESULT_SCENE_KEY, this.buildResultData(true));
     });
   }
 
@@ -1190,19 +1179,32 @@ export class DronesGameScene extends Phaser.Scene {
     sound.playJam();
     this.refreshSlotVisuals();
 
-    const payload: DroneResultSceneData = {
-      victory: false,
-      levelIndex: this.levelIndex,
-      modeId: this.modeId,
-      blocksCleared: this.blocksCleared,
-      totalBlocks: this.level.totalBlocks,
-      dronesDeployed: this.dronesDeployed,
-      elapsedMs: this.time.now - this.startTimeMs,
-    };
-
     this.time.delayedCall(450, () => {
-      this.scene.launch(DRONES_SCENES.result, payload);
+      this.scene.launch(RESULT_SCENE_KEY, this.buildResultData(false));
     });
+  }
+
+  private buildResultData(victory: boolean): ResultSceneData {
+    const level = DRONE_LEVELS[this.levelIndex] ?? DRONE_LEVELS[0];
+    const hasNext = this.levelIndex + 1 < DRONE_LEVELS.length;
+
+    return {
+      gameSceneKey: DRONES_SCENES.game,
+      victory,
+      title: victory ? 'IMAGE CLEARED!' : 'SLOTS JAMMED',
+      subtitle: `Level ${this.levelIndex + 1} · ${level.name}`,
+      stats: [
+        { label: 'BLOCKS', value: `${this.blocksCleared}/${this.level.totalBlocks}` },
+        { label: 'DRONES', value: String(this.dronesDeployed) },
+      ],
+      elapsedMs: this.time.now - this.startTimeMs,
+      replayData: { levelIndex: this.levelIndex, modeId: this.modeId },
+      nextData:
+        victory && hasNext
+          ? { levelIndex: this.levelIndex + 1, modeId: this.modeId }
+          : undefined,
+      levelSelectSceneKey: DRONES_SCENES.menu,
+    };
   }
 
   private hasAnyValidBeltTarget(): boolean {

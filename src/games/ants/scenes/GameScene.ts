@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { RESULT_SCENE_KEY, type ResultSceneData } from '../../../shared/scenes/ResultScene';
 import { sound } from '../../../shared/audio';
 import { computeExposedCells, computeExposedCells8 } from '../../../shared/levels';
 import {
@@ -21,7 +22,6 @@ import type {
   AntGameSceneData,
   AntLevelInstance,
   AntModeConfig,
-  AntResultSceneData,
 } from '../types';
 import { ANTS_GAME_ID, ANTS_SCENES } from './MenuScene';
 
@@ -1269,18 +1269,8 @@ export class AntsGameScene extends Phaser.Scene {
 
     markLevelCleared(ANTS_GAME_ID, this.level.definition.id);
 
-    const payload: AntResultSceneData = {
-      victory: true,
-      levelIndex: this.levelIndex,
-      modeId: this.modeId,
-      blocksEaten: this.blocksEaten,
-      totalBlocks: this.level.totalBlocks,
-      coloniesDeployed: this.coloniesDeployed,
-      elapsedMs: this.time.now - this.startTimeMs,
-    };
-
     this.time.delayedCall(620, () => {
-      this.scene.launch(ANTS_SCENES.result, payload);
+      this.scene.launch(RESULT_SCENE_KEY, this.buildResultData(true));
     });
   }
 
@@ -1289,19 +1279,32 @@ export class AntsGameScene extends Phaser.Scene {
     sound.playJam();
     this.refreshSlotVisuals();
 
-    const payload: AntResultSceneData = {
-      victory: false,
-      levelIndex: this.levelIndex,
-      modeId: this.modeId,
-      blocksEaten: this.blocksEaten,
-      totalBlocks: this.level.totalBlocks,
-      coloniesDeployed: this.coloniesDeployed,
-      elapsedMs: this.time.now - this.startTimeMs,
-    };
-
     this.time.delayedCall(450, () => {
-      this.scene.launch(ANTS_SCENES.result, payload);
+      this.scene.launch(RESULT_SCENE_KEY, this.buildResultData(false));
     });
+  }
+
+  private buildResultData(victory: boolean): ResultSceneData {
+    const level = ANT_LEVELS[this.levelIndex] ?? ANT_LEVELS[0];
+    const hasNext = this.levelIndex + 1 < ANT_LEVELS.length;
+
+    return {
+      gameSceneKey: ANTS_SCENES.game,
+      victory,
+      title: victory ? 'COLONY FEASTED!' : 'COLONY JAMMED',
+      subtitle: `Level ${this.levelIndex + 1} · ${level.name}`,
+      stats: [
+        { label: 'EATEN', value: `${this.blocksEaten}/${this.level.totalBlocks}` },
+        { label: 'COLONIES', value: String(this.coloniesDeployed) },
+      ],
+      elapsedMs: this.time.now - this.startTimeMs,
+      replayData: { levelIndex: this.levelIndex, modeId: this.modeId },
+      nextData:
+        victory && hasNext
+          ? { levelIndex: this.levelIndex + 1, modeId: this.modeId }
+          : undefined,
+      levelSelectSceneKey: ANTS_SCENES.menu,
+    };
   }
 
   private hasAnyValidBeltTarget(): boolean {
