@@ -1187,14 +1187,6 @@ export class DronesGameScene extends Phaser.Scene {
   private buildResultData(victory: boolean): ResultSceneData {
     const level = DRONE_LEVELS[this.levelIndex] ?? DRONE_LEVELS[0];
     const hasNext = this.levelIndex + 1 < DRONE_LEVELS.length;
-    const seconds = Math.max(1, Math.round((this.time.now - this.startTimeMs) / 1000));
-
-    const startLevel = (scene: Phaser.Scene, levelIndex: number) => {
-      scene.scene.start(DRONES_SCENES.game, {
-        levelIndex,
-        modeId: this.modeId,
-      });
-    };
 
     return {
       gameSceneKey: DRONES_SCENES.game,
@@ -1204,13 +1196,14 @@ export class DronesGameScene extends Phaser.Scene {
       stats: [
         { label: 'BLOCKS', value: `${this.blocksCleared}/${this.level.totalBlocks}` },
         { label: 'DRONES', value: String(this.dronesDeployed) },
-        { label: 'TIME', value: `${seconds}s` },
       ],
-      onNext: victory && hasNext ? (scene) => startLevel(scene, this.levelIndex + 1) : undefined,
-      onReplay: (scene) => startLevel(scene, this.levelIndex),
-      onLevelSelect: (scene) => {
-        scene.scene.start(DRONES_SCENES.menu);
-      },
+      elapsedMs: this.time.now - this.startTimeMs,
+      replayData: { levelIndex: this.levelIndex, modeId: this.modeId },
+      nextData:
+        victory && hasNext
+          ? { levelIndex: this.levelIndex + 1, modeId: this.modeId }
+          : undefined,
+      levelSelectSceneKey: DRONES_SCENES.menu,
     };
   }
 

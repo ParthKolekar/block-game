@@ -176,11 +176,6 @@ export class AssemblrGameScene extends Phaser.Scene {
       this.cameras.main.shake(260, 0.008);
     }
 
-    const elapsedSeconds = this.elapsedMs / 1000;
-    const mins = Math.floor(elapsedSeconds / 60);
-    const secs = Math.floor(elapsedSeconds % 60);
-    const timeStr = `${mins}:${secs.toString().padStart(2, '0')}`;
-
     const result: ResultSceneData = {
       gameSceneKey: ASSEMBLR_SCENES.game,
       victory: won,
@@ -189,14 +184,10 @@ export class AssemblrGameScene extends Phaser.Scene {
         won ? 19 : Math.max(0, Math.min(19, this.customersServed)),
       ),
       stats: [
-        { label: 'MACHINES', value: `${this.customersServed} / ${TOTAL_CUSTOMERS}` },
-        { label: 'PARTS', value: `${this.partsDelivered}` },
-        { label: 'TIME', value: timeStr },
+        { label: 'MACHINES', value: `${this.customersServed}/${TOTAL_CUSTOMERS}` },
+        { label: 'PARTS', value: String(this.partsDelivered) },
       ],
-      replayLabel: 'PLAY AGAIN',
-      onReplay: (scene) => {
-        scene.scene.start(ASSEMBLR_SCENES.game);
-      },
+      elapsedMs: this.elapsedMs,
     };
 
     this.time.delayedCall(won ? 680 : 520, () => {

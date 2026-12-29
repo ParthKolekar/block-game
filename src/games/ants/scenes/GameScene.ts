@@ -1287,14 +1287,6 @@ export class AntsGameScene extends Phaser.Scene {
   private buildResultData(victory: boolean): ResultSceneData {
     const level = ANT_LEVELS[this.levelIndex] ?? ANT_LEVELS[0];
     const hasNext = this.levelIndex + 1 < ANT_LEVELS.length;
-    const seconds = Math.max(1, Math.round((this.time.now - this.startTimeMs) / 1000));
-
-    const startLevel = (scene: Phaser.Scene, levelIndex: number) => {
-      scene.scene.start(ANTS_SCENES.game, {
-        levelIndex,
-        modeId: this.modeId,
-      });
-    };
 
     return {
       gameSceneKey: ANTS_SCENES.game,
@@ -1304,13 +1296,14 @@ export class AntsGameScene extends Phaser.Scene {
       stats: [
         { label: 'EATEN', value: `${this.blocksEaten}/${this.level.totalBlocks}` },
         { label: 'COLONIES', value: String(this.coloniesDeployed) },
-        { label: 'TIME', value: `${seconds}s` },
       ],
-      onNext: victory && hasNext ? (scene) => startLevel(scene, this.levelIndex + 1) : undefined,
-      onReplay: (scene) => startLevel(scene, this.levelIndex),
-      onLevelSelect: (scene) => {
-        scene.scene.start(ANTS_SCENES.menu);
-      },
+      elapsedMs: this.time.now - this.startTimeMs,
+      replayData: { levelIndex: this.levelIndex, modeId: this.modeId },
+      nextData:
+        victory && hasNext
+          ? { levelIndex: this.levelIndex + 1, modeId: this.modeId }
+          : undefined,
+      levelSelectSceneKey: ANTS_SCENES.menu,
     };
   }
 

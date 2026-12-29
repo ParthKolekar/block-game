@@ -12,22 +12,22 @@ export interface ResultStat {
 }
 
 export interface ResultSceneData {
-  /** Scene key of the active game to stop when leaving to level select or the Hub. */
+  /** Scene key of the active game to replay or stop when exiting. */
   gameSceneKey: string;
   victory: boolean;
   title: string;
   subtitle?: string;
   /** Optional texture key rendered as a gently bobbing icon above the title. */
   iconTexture?: string;
+  /** Game-specific stat tiles; ResultScene appends the formatted TIME tile automatically. */
   stats: ResultStat[];
-  /** Called for the primary "NEXT LEVEL" button when another level is available. */
-  onNext?: (scene: Phaser.Scene) => void;
-  /** Called for "REPLAY LEVEL" (when onNext is set) or the retry/replay button. */
-  onReplay: (scene: Phaser.Scene) => void;
-  /** Label for the replay button when no next level exists (defaults to 'RETRY LEVEL'). */
-  replayLabel?: string;
-  /** Optional "LEVEL SELECT" callback for games that have a dedicated level-select scene. */
-  onLevelSelect?: (scene: Phaser.Scene) => void;
+  elapsedMs: number;
+  /** Scene init data used when replaying the current level/run. */
+  replayData?: object;
+  /** Scene init data for the next level; when set, renders NEXT LEVEL + REPLAY LEVEL. */
+  nextData?: object;
+  /** Scene key of the game's level-select menu; when set, renders LEVEL SELECT. */
+  levelSelectSceneKey?: string;
 }
 
 interface ButtonStyle {
@@ -74,6 +74,14 @@ const BUTTON_STYLES = {
   },
 } satisfies Record<string, ButtonStyle>;
 
+function formatElapsedTime(elapsedMs: number): string {
+  const totalSeconds = Math.max(1, Math.round(elapsedMs / 1000));
+  if (totalSeconds < 60) return `${totalSeconds}s`;
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
 export class ResultScene extends Phaser.Scene {
   constructor() {
     super(RESULT_SCENE_KEY);
@@ -82,60 +90,69 @@ export class ResultScene extends Phaser.Scene {
   create(data: ResultSceneData): void {
     const { width, height } = this.scale;
     const theme = data.victory ? VICTORY_THEME : DEFEAT_THEME;
+    const stats: ResultStat[] = [
+      ...data.stats,
+      { label: 'TIME', value: formatElapsedTime(data.elapsedMs) },
+    ];
 
     const backdrop = this.add.rectangle(width / 2, height / 2, width, height, 0x070b14, 0.72);
     backdrop.setInteractive();
 
     const buttons: Array<{ label: string; style: ButtonStyle; onClick: () => void }> = [];
-    if (data.onNext) {
-      const onNext = data.onNext;
+    const addBtn = (label: string, style: ButtonStyle, action: () => void, stopGame = false) => {
       buttons.push({
-        label: 'NEXT LEVEL',
-        style: BUTTON_STYLES.primaryVictory,
+        label,
+        style,
         onClick: () => {
           this.scene.stop(RESULT_SCENE_KEY);
-          onNext(this);
+          if (stopGame) this.scene.stop(data.gameSceneKey);
+          action();
         },
       });
-      buttons.push({
-        label: 'REPLAY LEVEL',
-        style: BUTTON_STYLES.secondary,
-        onClick: () => {
-          this.scene.stop(RESULT_SCENE_KEY);
-          data.onReplay(this);
-        },
+    };
+
+    if (data.nextData) {
+      addBtn('NEXT LEVEL', BUTTON_STYLES.primaryVictory, () => {
+        this.scene.start(data.gameSceneKey, data.nextData);
+      });
+      addBtn('REPLAY LEVEL', BUTTON_STYLES.secondary, () => {
+        this.scene.start(data.gameSceneKey, data.replayData);
       });
     } else {
-      buttons.push({
-        label: data.replayLabel ?? 'RETRY LEVEL',
-        style: data.victory ? BUTTON_STYLES.primaryVictory : BUTTON_STYLES.primaryDefeat,
-        onClick: () => {
-          this.scene.stop(RESULT_SCENE_KEY);
-          data.onReplay(this);
+      const retryLabel = data.levelSelectSceneKey
+        ? data.victory
+          ? 'REPLAY LEVEL'
+          : 'RETRY LEVEL'
+        : 'PLAY AGAIN';
+      addBtn(
+        retryLabel,
+        data.victory ? BUTTON_STYLES.primaryVictory : BUTTON_STYLES.primaryDefeat,
+        () => {
+          this.scene.start(data.gameSceneKey, data.replayData);
         },
-      });
+      );
     }
-    if (data.onLevelSelect) {
-      const onLevelSelect = data.onLevelSelect;
-      buttons.push({
-        label: 'LEVEL SELECT',
-        style: BUTTON_STYLES.neutral,
-        onClick: () => {
-          this.scene.stop(RESULT_SCENE_KEY);
-          this.scene.stop(data.gameSceneKey);
-          onLevelSelect(this);
+
+    if (data.levelSelectSceneKey) {
+      const levelSelectSceneKey = data.levelSelectSceneKey;
+      addBtn(
+        'LEVEL SELECT',
+        BUTTON_STYLES.neutral,
+        () => {
+          this.scene.start(levelSelectSceneKey);
         },
-      });
+        true,
+      );
     }
-    buttons.push({
-      label: 'HUB',
-      style: BUTTON_STYLES.neutral,
-      onClick: () => {
-        this.scene.stop(RESULT_SCENE_KEY);
-        this.scene.stop(data.gameSceneKey);
+
+    addBtn(
+      'HUB',
+      BUTTON_STYLES.neutral,
+      () => {
         navigateToHub(this);
       },
-    });
+      true,
+    );
 
     const cardW = 424;
     const padX = 24;
@@ -155,9 +172,7 @@ export class ResultScene extends Phaser.Scene {
     if (data.subtitle) {
       sections.push({ key: 'subtitle', h: 22, gapAfter: 24 });
     }
-    if (data.stats.length > 0) {
-      sections.push({ key: 'stats', h: statsH, gapAfter: 28 });
-    }
+    sections.push({ key: 'stats', h: statsH, gapAfter: 28 });
     const buttonsH = buttons.length * btnH + (buttons.length - 1) * btnGap;
     sections.push({ key: 'buttons', h: buttonsH, gapAfter: 0 });
 
@@ -212,12 +227,12 @@ export class ResultScene extends Phaser.Scene {
             .setOrigin(0.5),
         );
       } else if (section.key === 'stats') {
-        const count = data.stats.length;
+        const count = stats.length;
         const innerW = cardW - padX * 2;
         const tileGap = 10;
         const tileW = (innerW - tileGap * (count - 1)) / count;
 
-        data.stats.forEach((st, idx) => {
+        stats.forEach((st, idx) => {
           const sx = -innerW / 2 + tileW / 2 + idx * (tileW + tileGap);
           const tile = this.add.graphics();
           tile.fillStyle(0x0b1220, 0.9);

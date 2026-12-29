@@ -32,7 +32,7 @@ The repository hosts a **collection of mobile-friendly HTML5 block games** built
   - `storage.ts` — Per-game cleared-level persistence (`localStorage` under `block_games_progress_v1`).
   - `ui.ts` — Blueprint backdrop, cached nearest-neighbor mini previews (namespaced by `texKeyPrefix`), icon buttons, and pill buttons.
   - `scenes/LevelSelectScene.ts` — Abstract paginated 3×2 level-select base class extended by `AntsMenuScene` and `DronesMenuScene` with `createShowcase()`/`updateShowcase()` hooks.
-  - `scenes/ResultScene.ts` — Shared overlay result card scene keyed `ResultScene` owning unified victory/defeat colors, button styles, self-teardown, universal `HUB` exit button, optional `onLevelSelect`, optional bobbing icon, subtitle, stat tiles, and standardized `onNext`/`onReplay` callbacks.
+  - `scenes/ResultScene.ts` — Shared overlay result card scene keyed `ResultScene` owning unified victory/defeat colors, button styles, derived retry/replay labels, `elapsedMs` `TIME` tile formatting, self-teardown, universal `HUB` exit button, and data-driven `replayData`/`nextData`/`levelSelectSceneKey` transitions.
 - **Hub layout:** `HubScene` uses a featured card for 1 game, 2-column grid for 2+, compacting card height (`268px`) when more than 2 games exist so 2 rows fit cleanly inside `540×960`.
 - `src/games/registry.ts` — Single source of truth (`BLOCK_GAMES`) for plugging in games.
 - `src/games/<game-id>/` — Self-contained game module:
