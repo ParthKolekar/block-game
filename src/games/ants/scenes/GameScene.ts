@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { RESULT_SCENE_KEY, type ResultAction, type ResultSceneData } from '../../../hub/ResultScene';
+import { RESULT_SCENE_KEY, type ResultSceneData } from '../../../hub/ResultScene';
 import { sound } from '../../../shared/audio';
 import { computeExposedCells, computeExposedCells8 } from '../../../shared/levels';
 import {
@@ -1296,66 +1296,25 @@ export class AntsGameScene extends Phaser.Scene {
         modeId: this.modeId,
       });
     };
-    const returnToMenu = (scene: Phaser.Scene) => {
-      scene.scene.stop(RESULT_SCENE_KEY);
-      scene.scene.stop(ANTS_SCENES.game);
-      scene.scene.start(ANTS_SCENES.menu);
-    };
-
-    const actions: ResultAction[] =
-      victory && hasNext
-        ? [
-            {
-              label: 'NEXT LEVEL',
-              topColor: 0xf46c46,
-              bottomColor: 0xb84323,
-              textColor: '#ffffff',
-              onClick: (scene) => startLevel(scene, this.levelIndex + 1),
-            },
-            {
-              label: 'REPLAY LEVEL',
-              topColor: 0x5b69d4,
-              bottomColor: 0x38439c,
-              textColor: '#ffffff',
-              onClick: (scene) => startLevel(scene, this.levelIndex),
-            },
-            {
-              label: 'MENU',
-              topColor: 0x334155,
-              bottomColor: 0x1e293b,
-              textColor: '#e2e8f0',
-              onClick: returnToMenu,
-            },
-          ]
-        : [
-            {
-              label: 'RETRY LEVEL',
-              topColor: 0xf46c46,
-              bottomColor: 0xb84323,
-              textColor: '#ffffff',
-              onClick: (scene) => startLevel(scene, this.levelIndex),
-            },
-            {
-              label: 'MENU',
-              topColor: 0x334155,
-              bottomColor: 0x1e293b,
-              textColor: '#e2e8f0',
-              onClick: returnToMenu,
-            },
-          ];
 
     return {
       mode: 'overlay',
+      victory,
       title: victory ? 'COLONY FEASTED!' : 'COLONY JAMMED',
-      titleColor: victory ? '#ffb423' : '#f46c46',
-      borderColor: victory ? 0xf46c46 : 0xe52d6d,
       subtitle: `Level ${this.levelIndex + 1} · ${level.name}`,
       stats: [
         { label: 'EATEN', value: `${this.blocksEaten}/${this.level.totalBlocks}` },
         { label: 'COLONIES', value: String(this.coloniesDeployed) },
         { label: 'TIME', value: `${seconds}s` },
       ],
-      actions,
+      onNext: victory && hasNext ? (scene) => startLevel(scene, this.levelIndex + 1) : undefined,
+      onReplay: (scene) => startLevel(scene, this.levelIndex),
+      exitLabel: 'MENU',
+      onExit: (scene) => {
+        scene.scene.stop(RESULT_SCENE_KEY);
+        scene.scene.stop(ANTS_SCENES.game);
+        scene.scene.start(ANTS_SCENES.menu);
+      },
     };
   }
 

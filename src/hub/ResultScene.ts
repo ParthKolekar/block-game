@@ -10,30 +10,71 @@ export interface ResultStat {
   value: string;
 }
 
-export interface ResultAction {
-  label: string;
-  topColor: number;
-  bottomColor: number;
-  textColor: string;
-  soundEffect?: 'tap' | 'dock';
-  onClick: (scene: Phaser.Scene) => void;
-}
-
 export interface ResultSceneData {
   /** 'overlay' dims the active game scene beneath; 'screen' draws the blueprint background. */
   mode?: 'overlay' | 'screen';
+  victory: boolean;
   title: string;
-  titleColor: string;
-  borderColor: number;
   subtitle?: string;
   /** Optional texture key rendered as a gently bobbing icon above the title. */
   iconTexture?: string;
   iconSize?: number;
   stats: ResultStat[];
-  actions: ResultAction[];
-  /** Optional secondary button placed below the card (e.g., HUB). */
-  footerAction?: ResultAction;
+  /** Called for the primary "NEXT LEVEL" button when another level is available. */
+  onNext?: (scene: Phaser.Scene) => void;
+  /** Called for "REPLAY LEVEL" (when onNext is set) or the retry/replay button. */
+  onReplay: (scene: Phaser.Scene) => void;
+  /** Label for the replay button when no next level exists (defaults to 'RETRY LEVEL'). */
+  replayLabel?: string;
+  /** Label for the exit button (e.g., 'MENU' or 'HUB'). */
+  exitLabel: string;
+  /** Called for the exit button. */
+  onExit: (scene: Phaser.Scene) => void;
 }
+
+interface ButtonStyle {
+  topColor: number;
+  bottomColor: number;
+  textColor: string;
+  soundEffect: 'tap' | 'dock';
+}
+
+const VICTORY_THEME = {
+  borderColor: 0x22c55e,
+  titleColor: '#4ade80',
+} as const;
+
+const DEFEAT_THEME = {
+  borderColor: 0xf46c46,
+  titleColor: '#f46c46',
+} as const;
+
+const BUTTON_STYLES = {
+  primaryVictory: {
+    topColor: 0x22c55e,
+    bottomColor: 0x16a34a,
+    textColor: '#052e16',
+    soundEffect: 'dock',
+  },
+  primaryDefeat: {
+    topColor: 0xf46c46,
+    bottomColor: 0xb84323,
+    textColor: '#ffffff',
+    soundEffect: 'tap',
+  },
+  secondary: {
+    topColor: 0x3b82f6,
+    bottomColor: 0x1d4ed8,
+    textColor: '#ffffff',
+    soundEffect: 'tap',
+  },
+  neutral: {
+    topColor: 0x334155,
+    bottomColor: 0x1e293b,
+    textColor: '#e2e8f0',
+    soundEffect: 'tap',
+  },
+} satisfies Record<string, ButtonStyle>;
 
 export class ResultScene extends Phaser.Scene {
   constructor() {
@@ -43,6 +84,7 @@ export class ResultScene extends Phaser.Scene {
   create(data: ResultSceneData): void {
     const { width, height } = this.scale;
     const mode = data.mode ?? 'overlay';
+    const theme = data.victory ? VICTORY_THEME : DEFEAT_THEME;
 
     if (mode === 'screen') {
       drawBlueprintBackground(this, width, height);
@@ -50,6 +92,19 @@ export class ResultScene extends Phaser.Scene {
       const backdrop = this.add.rectangle(width / 2, height / 2, width, height, 0x070b14, 0.72);
       backdrop.setInteractive();
     }
+
+    const buttons: Array<{ label: string; style: ButtonStyle; onClick: (scene: Phaser.Scene) => void }> = [];
+    if (data.onNext) {
+      buttons.push({ label: 'NEXT LEVEL', style: BUTTON_STYLES.primaryVictory, onClick: data.onNext });
+      buttons.push({ label: 'REPLAY LEVEL', style: BUTTON_STYLES.secondary, onClick: data.onReplay });
+    } else {
+      buttons.push({
+        label: data.replayLabel ?? 'RETRY LEVEL',
+        style: data.victory ? BUTTON_STYLES.primaryVictory : BUTTON_STYLES.primaryDefeat,
+        onClick: data.onReplay,
+      });
+    }
+    buttons.push({ label: data.exitLabel, style: BUTTON_STYLES.neutral, onClick: data.onExit });
 
     const cardW = 424;
     const padX = 24;
@@ -61,41 +116,37 @@ export class ResultScene extends Phaser.Scene {
     const btnH = 50;
     const btnGap = 12;
 
-    // Measure vertical layout from top of card so every optional section fits cleanly.
-    const cursorParts: Array<{ key: 'icon' | 'title' | 'subtitle' | 'stats' | 'actions'; h: number; gapAfter: number }> = [];
+    const sections: Array<{ key: 'icon' | 'title' | 'subtitle' | 'stats' | 'buttons'; h: number; gapAfter: number }> = [];
     if (data.iconTexture) {
-      cursorParts.push({ key: 'icon', h: iconSize, gapAfter: 16 });
+      sections.push({ key: 'icon', h: iconSize, gapAfter: 16 });
     }
-    cursorParts.push({ key: 'title', h: 36, gapAfter: data.subtitle ? 6 : 24 });
+    sections.push({ key: 'title', h: 36, gapAfter: data.subtitle ? 6 : 24 });
     if (data.subtitle) {
-      cursorParts.push({ key: 'subtitle', h: 22, gapAfter: 24 });
+      sections.push({ key: 'subtitle', h: 22, gapAfter: 24 });
     }
     if (data.stats.length > 0) {
-      cursorParts.push({ key: 'stats', h: statsH, gapAfter: 28 });
+      sections.push({ key: 'stats', h: statsH, gapAfter: 28 });
     }
-    if (data.actions.length > 0) {
-      const actionsH = data.actions.length * btnH + (data.actions.length - 1) * btnGap;
-      cursorParts.push({ key: 'actions', h: actionsH, gapAfter: 0 });
-    }
+    const buttonsH = buttons.length * btnH + (buttons.length - 1) * btnGap;
+    sections.push({ key: 'buttons', h: buttonsH, gapAfter: 0 });
 
-    const contentH = cursorParts.reduce((sum, p) => sum + p.h + p.gapAfter, 0);
+    const contentH = sections.reduce((sum, s) => sum + s.h + s.gapAfter, 0);
     const cardH = padTop + contentH + padBottom;
-    const cardY = data.footerAction ? height / 2 - 22 : height / 2;
 
-    const card = this.add.container(width / 2, cardY);
+    const card = this.add.container(width / 2, height / 2);
     card.setScale(0.84).setAlpha(0);
 
     const bg = this.add.graphics();
     bg.fillStyle(0x0f172a, 0.97);
     bg.fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 28);
-    bg.lineStyle(2.8, data.borderColor, 0.85);
+    bg.lineStyle(2.8, theme.borderColor, 0.85);
     bg.strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 28);
     card.add(bg);
 
     let y = -cardH / 2 + padTop;
-    for (const part of cursorParts) {
-      const centerY = y + part.h / 2;
-      if (part.key === 'icon' && data.iconTexture) {
+    for (const section of sections) {
+      const centerY = y + section.h / 2;
+      if (section.key === 'icon' && data.iconTexture) {
         const icon = this.add.image(0, centerY, data.iconTexture).setDisplaySize(iconSize, iconSize);
         card.add(icon);
         this.tweens.add({
@@ -106,20 +157,20 @@ export class ResultScene extends Phaser.Scene {
           repeat: -1,
           ease: 'Sine.easeInOut',
         });
-      } else if (part.key === 'title') {
+      } else if (section.key === 'title') {
         card.add(
           this.add
             .text(0, centerY, data.title, {
               fontFamily: UI_FONT,
               fontSize: '30px',
               fontStyle: 'bold',
-              color: data.titleColor,
+              color: theme.titleColor,
               stroke: '#0b1220',
               strokeThickness: 6,
             })
             .setOrigin(0.5),
         );
-      } else if (part.key === 'subtitle' && data.subtitle) {
+      } else if (section.key === 'subtitle' && data.subtitle) {
         card.add(
           this.add
             .text(0, centerY, data.subtitle, {
@@ -129,7 +180,7 @@ export class ResultScene extends Phaser.Scene {
             })
             .setOrigin(0.5),
         );
-      } else if (part.key === 'stats') {
+      } else if (section.key === 'stats') {
         const count = data.stats.length;
         const innerW = cardW - padX * 2;
         const tileGap = 10;
@@ -166,13 +217,34 @@ export class ResultScene extends Phaser.Scene {
               .setOrigin(0.5),
           );
         });
-      } else if (part.key === 'actions') {
-        data.actions.forEach((action, idx) => {
+      } else if (section.key === 'buttons') {
+        buttons.forEach((btn, idx) => {
           const btnY = y + btnH / 2 + idx * (btnH + btnGap);
-          card.add(this.makeActionButton(0, btnY, btnW, btnH, action, '18px'));
+          card.add(
+            createPillButton(
+              this,
+              0,
+              btnY,
+              btnW,
+              btnH,
+              btn.label,
+              btn.style.topColor,
+              btn.style.bottomColor,
+              btn.style.textColor,
+              () => {
+                if (btn.style.soundEffect === 'dock') {
+                  sound.playDock();
+                } else {
+                  sound.playTap();
+                }
+                btn.onClick(this);
+              },
+              '18px',
+            ),
+          );
         });
       }
-      y += part.h + part.gapAfter;
+      y += section.h + section.gapAfter;
     }
 
     this.tweens.add({
@@ -182,48 +254,5 @@ export class ResultScene extends Phaser.Scene {
       duration: 240,
       ease: 'Back.easeOut',
     });
-
-    if (data.footerAction) {
-      const footerY = cardY + cardH / 2 + 46;
-      const footerBtn = this.makeActionButton(width / 2, footerY, 180, 44, data.footerAction, '16px');
-      footerBtn.setAlpha(0);
-      this.add.existing(footerBtn);
-      this.tweens.add({
-        targets: footerBtn,
-        alpha: 1,
-        duration: 240,
-        ease: 'Quad.easeOut',
-      });
-    }
-  }
-
-  private makeActionButton(
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-    action: ResultAction,
-    fontSize: string,
-  ): Phaser.GameObjects.Container {
-    return createPillButton(
-      this,
-      x,
-      y,
-      w,
-      h,
-      action.label,
-      action.topColor,
-      action.bottomColor,
-      action.textColor,
-      () => {
-        if (action.soundEffect === 'dock') {
-          sound.playDock();
-        } else {
-          sound.playTap();
-        }
-        action.onClick(this);
-      },
-      fontSize,
-    );
   }
 }

@@ -184,9 +184,8 @@ export class AssemblrGameScene extends Phaser.Scene {
 
     const result: ResultSceneData = {
       mode: 'screen',
+      victory: won,
       title: won ? 'COMPLETE' : 'BELT JAMMED',
-      titleColor: won ? '#4ade80' : '#f8fafc',
-      borderColor: won ? 0x4ade80 : 0xf46c46,
       iconTexture: ASSEMBLR_TEX.machine(
         won ? 19 : Math.max(0, Math.min(19, this.customersServed)),
       ),
@@ -196,26 +195,13 @@ export class AssemblrGameScene extends Phaser.Scene {
         { label: 'PARTS', value: `${this.partsDelivered}` },
         { label: 'TIME', value: timeStr },
       ],
-      actions: [
-        {
-          label: 'PLAY AGAIN',
-          topColor: 0x22c55e,
-          bottomColor: 0x16a34a,
-          textColor: '#052e16',
-          soundEffect: 'dock',
-          onClick: (scene) => {
-            scene.scene.start(ASSEMBLR_SCENES.game);
-          },
-        },
-      ],
-      footerAction: {
-        label: 'HUB',
-        topColor: 0x334155,
-        bottomColor: 0x1e293b,
-        textColor: '#e2e8f0',
-        onClick: (scene) => {
-          navigateToHub(scene);
-        },
+      replayLabel: 'PLAY AGAIN',
+      onReplay: (scene) => {
+        scene.scene.start(ASSEMBLR_SCENES.game);
+      },
+      exitLabel: 'HUB',
+      onExit: (scene) => {
+        navigateToHub(scene);
       },
     };
 

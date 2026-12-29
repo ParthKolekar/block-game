@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { RESULT_SCENE_KEY, type ResultAction, type ResultSceneData } from '../../../hub/ResultScene';
+import { RESULT_SCENE_KEY, type ResultSceneData } from '../../../hub/ResultScene';
 import { sound } from '../../../shared/audio';
 import { computeExposedCells } from '../../../shared/levels';
 import {
@@ -1196,66 +1196,25 @@ export class DronesGameScene extends Phaser.Scene {
         modeId: this.modeId,
       });
     };
-    const returnToMenu = (scene: Phaser.Scene) => {
-      scene.scene.stop(RESULT_SCENE_KEY);
-      scene.scene.stop(DRONES_SCENES.game);
-      scene.scene.start(DRONES_SCENES.menu);
-    };
-
-    const actions: ResultAction[] =
-      victory && hasNext
-        ? [
-            {
-              label: 'NEXT LEVEL',
-              topColor: 0x22c55e,
-              bottomColor: 0x15803d,
-              textColor: '#052e16',
-              onClick: (scene) => startLevel(scene, this.levelIndex + 1),
-            },
-            {
-              label: 'REPLAY LEVEL',
-              topColor: 0x3b82f6,
-              bottomColor: 0x1d4ed8,
-              textColor: '#ffffff',
-              onClick: (scene) => startLevel(scene, this.levelIndex),
-            },
-            {
-              label: 'MENU',
-              topColor: 0x334155,
-              bottomColor: 0x1e293b,
-              textColor: '#e2e8f0',
-              onClick: returnToMenu,
-            },
-          ]
-        : [
-            {
-              label: 'RETRY LEVEL',
-              topColor: 0x3b82f6,
-              bottomColor: 0x1d4ed8,
-              textColor: '#ffffff',
-              onClick: (scene) => startLevel(scene, this.levelIndex),
-            },
-            {
-              label: 'MENU',
-              topColor: 0x334155,
-              bottomColor: 0x1e293b,
-              textColor: '#e2e8f0',
-              onClick: returnToMenu,
-            },
-          ];
 
     return {
       mode: 'overlay',
+      victory,
       title: victory ? 'IMAGE CLEARED!' : 'SLOTS JAMMED',
-      titleColor: victory ? '#4ade80' : '#f87171',
-      borderColor: victory ? 0x22c55e : 0xef4444,
       subtitle: `Level ${this.levelIndex + 1} · ${level.name}`,
       stats: [
         { label: 'BLOCKS', value: `${this.blocksCleared}/${this.level.totalBlocks}` },
         { label: 'DRONES', value: String(this.dronesDeployed) },
         { label: 'TIME', value: `${seconds}s` },
       ],
-      actions,
+      onNext: victory && hasNext ? (scene) => startLevel(scene, this.levelIndex + 1) : undefined,
+      onReplay: (scene) => startLevel(scene, this.levelIndex),
+      exitLabel: 'MENU',
+      onExit: (scene) => {
+        scene.scene.stop(RESULT_SCENE_KEY);
+        scene.scene.stop(DRONES_SCENES.game);
+        scene.scene.start(DRONES_SCENES.menu);
+      },
     };
   }
 
